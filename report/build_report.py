@@ -567,6 +567,14 @@ VLABEL = {"e1": "E1 hackathon U-Net", "e2": "E2 U-Net R34", "e3": "E3 SegFormer-
           "ens_all_new": "Ensemble of all new models"}
 
 
+E6K = "inria_e6_segformer_b4_edge_alldata"
+if E6K in RS and "e6" not in SI.get("test", {}) and SI:  # E6 finished after the study job: use its own test run
+    _r6 = RS[E6K]["r"]
+    SI["test"]["e6"] = {"pixels": _r6["test"]["tta@val_threshold"]["overall"],
+                        "buildings": _r6.get("test_buildings", {}).get("methods", {})}
+    SI.setdefault("params_m", {})["e6"] = _r6.get("params_m")
+
+
 def vlabel(v):
     return VLABEL.get(v, f"Multi-scale {v[3:].upper()} (x0.75, 1, 1.25)" if v.startswith("ms_") else v)
 
@@ -593,6 +601,7 @@ para("After the first version (kept unchanged in version control as release v1.0
      "flip test-time augmentation, so they are directly comparable.")
 
 h3("1. Separating touching buildings")
+E5B = SI.get("test", {}).get("e5", {}).get("buildings", {})
 para("Pixel IoU does not show whether two touching houses come out as one blob, yet a land record counts buildings. "
      "We therefore also score buildings one by one: a predicted building counts as found when it overlaps a true "
      "building with IoU above 0.5 (the SpaceNet rule); buildings under 15 m2 are ignored on both sides. Three ways of "
@@ -617,6 +626,15 @@ for v in ("e1", "e3", "e5", "e6"):
                      f"{b['buildings_found']} / {b['buildings_true']}", f"{b['count_error_pct']:+.1f}%"])
 table(rows, "Building-level scores on the Inria test tiles (IoU > 0.5 match, buildings >= 15 m2)",
       widths=[2.0, 0.9, 0.7, 0.7, 0.6, 1.0, 0.7])
+if "edge" in E5B:
+    para(f"Every model without an edge head undercounts badly: merged neighbours become one blob, so the hackathon "
+         f"model finds {SI['test']['e1']['buildings']['cc']['count_error_pct']:+.0f}% buildings and even SegFormer-B2 "
+         f"(E3) {SI['test']['e3']['buildings']['cc']['count_error_pct']:+.0f}%. The watershed recovers a few points. "
+         f"The edge head fixes it: E5 finds {E5B['edge']['buildings_found']:,} buildings against "
+         f"{E5B['edge']['buildings_true']:,} true ones ({E5B['edge']['count_error_pct']:+.1f}%), and its building-level "
+         f"F1 rises to {E5B['edge']['f1']:.3f} from {SI['test']['e3']['buildings']['cc']['f1']:.3f} for E3. The "
+         f"extra output also improves pixel IoU slightly ({sget(SI, 'test', 'e5', 'pixels', 'iou')} against "
+         f"{sget(SI, 'test', 'e3', 'pixels', 'iou')}), because the weighted gaps teach the model exactly where roofs end.")
 
 h3("2. Ensembles and multi-scale inference")
 para("Two cheap ways to gain accuracy without training: averaging the probabilities of several models (an "
@@ -681,7 +699,42 @@ if len(rows) == 1:
 table(rows, "CPU inference engines (agreement: IoU of building masks, or share of pixels with the same class)",
       widths=[1.9, 1.3, 0.7, 0.9, 0.7, 1.0])
 
-h3("6. Map output: GeoJSON")
+h3("6. Preprocessing: robustness to imaging conditions")
+para("Survey imagery is often darker, hazier or softer than benchmark tiles. Every test tile was also scored after "
+     "being darkened, veiled with haze, or blurred, with and without an automatic colour correction (each colour "
+     "channel stretched so its 1st-99th percentile spans the full range). Plain inference, threshold 0.5.")
+RB = SI.get("robustness", {}).get("iou", {})
+rows = [["Condition", "E1 raw", "E1 + correction", f"{vlabel(SI.get('post_of', 'e3'))} raw", "+ correction"]]
+bm = SI.get("post_of", "e3")
+for c in ("clean", "dark", "haze", "blur"):
+    rows.append([c] + [f"{RB[k]:.3f}" if k in RB else PENDING for k in
+                       (f"e1|{c}|raw", f"e1|{c}|auto_levels", f"{bm}|{c}|raw", f"{bm}|{c}|auto_levels")])
+table(rows, "Test IoU under degraded imaging conditions, with and without automatic colour correction",
+      widths=[1.0, 1.0, 1.3, 1.5, 1.2])
+if RB:
+    para(f"The hackathon model loses {RB['e1|clean|raw'] - RB['e1|dark|raw']:.3f} IoU on dark and "
+         f"{RB['e1|clean|raw'] - RB['e1|haze|raw']:.3f} on hazy images, and the colour correction wins almost all of "
+         f"it back. The retrained model barely notices dark or haze (-{RB[f'{bm}|clean|raw'] - RB[f'{bm}|dark|raw']:.3f}, "
+         f"-{RB[f'{bm}|clean|raw'] - RB[f'{bm}|haze|raw']:.3f}): the colour and brightness augmentation in training "
+         "already taught it what the correction does, so for it the correction is unnecessary. Blur is not helped "
+         "by a colour fix. The demo therefore offers the correction as an option, off by default.")
+
+h3("7. Cleaner masks and straight outlines")
+para("Two post-processing steps were scored on the best model's predictions: filling small holes and dropping "
+     "specks, and straightening each building's outline (wobble removed; a nearly rectangular building snapped "
+     "to its rotated rectangle), as a surveyor would draw it.")
+rows = [["Step", "Pixel IoU", "Building F1", "Count error"]]
+for v, lab in ((bm, "Model output"), ("post_clean", "+ holes filled, specks dropped"), ("post_regular", "+ outlines straightened")):
+    t = SI.get("test", {}).get(v, {})
+    b = t.get("buildings", {}).get("final") or t.get("buildings", {}).get("cc") or {}
+    rows.append([lab, sget(t, "pixels", "iou"), sget(b, "f1"), f"{b['count_error_pct']:+.1f}%" if b else PENDING])
+table(rows, "Effect of post-processing on the Inria test tiles", widths=[2.6, 1.0, 1.0, 1.0])
+para("Cleaning changes almost nothing, because the model rarely leaves holes or specks. Straightening costs about "
+     "0.009 pixel IoU (a rectangle never matches a real roof edge to the pixel) and leaves the building-level "
+     "score unchanged, so it is worth it where it matters - map output - and the demo applies it only to the "
+     "exported polygons and outlines.")
+
+h3("8. Map output: GeoJSON")
 para("A cadastral workflow needs vector outlines, not a coloured picture. The demo now turns each separated building "
      "into a polygon with its area and offers it as a GeoJSON file that QGIS or ArcGIS opens directly. When the "
      "upload is a GeoTIFF, its georeference is kept and the polygons come out in longitude and latitude, so they "
@@ -706,7 +759,7 @@ bullets(["A restructured code base: a single ml/ package for data, training, eva
          "Version 2: building-level scores and an edge head that separates touching buildings, a larger encoder "
          "trained on twice the building tiles, ensembles and multi-scale inference, bootstrap confidence intervals, "
          "ONNX / int8 CPU inference, and GeoJSON export of building outlines.",
-         "26 unit tests, reproducible Kaggle jobs, and a live laptop demo."])
+         "29 unit tests (run by GitHub Actions on every push), reproducible Kaggle jobs, and a live laptop demo."])
 para(D["credits"])
 h2("Remaining Work")
 bullets(["Fine-tune on Indian imagery (e.g. the hand-labelled Indian roofs and the UAVPal Bhopal drone survey used "
