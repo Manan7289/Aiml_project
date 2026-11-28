@@ -12,7 +12,7 @@ v2 (after the v1.0 submission):
 E5  E3 + an edge head: a second output for roof outlines, and gaps between roofs weigh
     more in the loss, so touching buildings come out separate (building-level scores)
 E6  E5 with the larger SegFormer MiT-B4 encoder and, for Inria, every remaining labelled
-    tile (22-36 too); for UAVid, B4 trained longer (UAVid has no unused labelled frames)
+    tile (22-36 too); 6,000 steps (GPU time). uavid_e6 is defined but was not run
 E7  evaluation only (ml/study.py): ensembles, multi-scale inference, building-level
     scores and bootstrap confidence intervals over test tiles / flights
 """
@@ -63,7 +63,8 @@ EXPERIMENTS = {
     "uavid_e3_segformer_b2": {**UAVID_BASE, **SEGFORMER},
     "inria_e5_segformer_b2_edge": {**INRIA_BASE, **SEGFORMER, **EDGE},
     "inria_e6_segformer_b4_edge_alldata": {**INRIA_BASE, **SEGFORMER_B4, **EDGE, "train_split": "train_all",
-                                            "mmap": True, "max_minutes": 600},
+                                            "mmap": True, "iters": 6000, "warmup": 400,
+                                            "max_minutes": 300},  # shortened: GPU time
     "uavid_e6_segformer_b4": {**UAVID_BASE, **SEGFORMER_B4, "max_minutes": 600},
 }
 

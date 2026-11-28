@@ -630,12 +630,13 @@ table(rows, "Test scores of every model, ensemble and multi-scale variant (flip 
       widths=[3.2, 1.5, 1.5])
 
 h3("3. Larger encoder and more training data")
-para("E6 replaces the MiT-B2 encoder (24.7 M parameters) with MiT-B4 (64 M) and trains for 16,000 instead of "
-     "10,000 steps. For buildings it also uses every remaining labelled Inria tile (tiles 22-36), so 29 instead of "
-     "14 training tiles per city; at about 14.5 GB these no longer fit in memory, so tiles are decoded once and "
-     "memory-mapped from disk. UAVid has no unused labelled frames, so there E6 is the larger encoder only. "
-     f"Buildings: E5 {sget(SI, 'test', 'e5', 'pixels', 'iou')} to E6 {sget(SI, 'test', 'e6', 'pixels', 'iou')} IoU. "
-     f"Drone scenes: E3 {sget(SU, 'test', 'e3', 'miou')} to E6 {sget(SU, 'test', 'e6', 'miou')} mIoU.")
+para("E6 replaces E5's MiT-B2 encoder (24.7 M parameters) with MiT-B4 (64 M) and uses every remaining labelled "
+     "Inria tile (tiles 22-36), so 29 instead of 14 training tiles per city; at about 14.5 GB these no longer fit "
+     "in memory, so tiles are decoded once and memory-mapped from disk. Because of the GPU time available it was "
+     "trained for 6,000 steps instead of E5's 10,000, so it is a lower bound on what the larger model and data "
+     f"give. Buildings test IoU: E5 {sget(SI, 'test', 'e5', 'pixels', 'iou')}, E6 "
+     f"{sget(SI, 'test', 'e6', 'pixels', 'iou')}. (UAVid has no unused labelled frames, so this was not repeated "
+     "for drone scenes.)")
 
 h3("4. How sure are the gains? Bootstrap confidence intervals")
 para("A test score is measured on a sample - 25 tiles, 15 drone flights - so it would differ on other images. To "

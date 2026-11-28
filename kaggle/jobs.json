@@ -27,8 +27,8 @@
     "account": "me",
     "kernel": "manan69notknown/cadastrai-inria-e5-segformer-b2-edge"
   },
-  "inria_e6_segformer_b4_edge_alldata": {
+  "study_uavid": {
     "account": "me",
-    "kernel": "manan69notknown/cadastrai-inria-e6-segformer-b4-edge-alldata"
+    "kernel": "manan69notknown/cadastrai-study-uavid"
   }
 }
