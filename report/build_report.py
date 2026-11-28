@@ -548,7 +548,133 @@ para("CNN against transformer. With the same pipeline, data and almost the same 
 para("Limits. Both benchmarks are European or American cities (Inria) or a few Chinese and European streets (UAVid); "
      "Indian roofs, materials and density differ, so scores on Indian imagery will be lower. The drone-scene model "
      "is trained on oblique views and does poorly on straight-down images (visible in the demo). Pixel IoU does not "
-     "measure whether touching houses are separated into individual footprints, which cadastral maps need.")
+     "measure whether touching houses are separated into individual footprints, which cadastral maps need; "
+     "version 2 (next section) measures and improves exactly that.")
+
+# ================================================================== 3.x VERSION 2
+def _load(p):
+    p = ROOT / p
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+
+
+SI = _load("results/kaggle/study_inria/out/study_inria.json")
+SU = _load("results/kaggle/study_uavid/out/study_uavid.json")
+BI_ = _load("results/kaggle/study_inria/out/study_inria_bootstrap.json")
+BU_ = _load("results/kaggle/study_uavid/out/study_uavid_bootstrap.json")
+OX = _load("results/onnx_benchmark.json")
+VLABEL = {"e1": "E1 hackathon U-Net", "e2": "E2 U-Net R34", "e3": "E3 SegFormer-B2", "e5": "E5 SegFormer-B2 + edge head",
+          "e6": "E6 SegFormer-B4 + edge head (+ all tiles for Inria)", "ens_e2_e3": "Ensemble E2 + E3",
+          "ens_all_new": "Ensemble of all new models"}
+
+
+def vlabel(v):
+    return VLABEL.get(v, f"Multi-scale {v[3:].upper()} (x0.75, 1, 1.25)" if v.startswith("ms_") else v)
+
+
+def sget(d, *path, fmt="{:.3f}"):
+    for p in path:
+        if not isinstance(d, dict) or p not in d:
+            return PENDING
+        d = d[p]
+    return fmt.format(d) if isinstance(d, (int, float)) else str(d)
+
+
+def ci(b, v, key="ci95"):
+    x = b.get("variants", {}).get(v, {}).get(key)
+    return f"[{x[0]:.3f}, {x[1]:.3f}]" if x else PENDING
+
+
+h2("Version 2: Improvements After the First Submission")
+para("After the first version (kept unchanged in version control as release v1.0), six further changes were made and "
+     "measured on the same test images. Two needed new training runs (E5, E6); the rest are evaluation or deployment "
+     "changes. Everything chosen in this section - ensemble members, the model that gets multi-scale inference, "
+     "thresholds - was chosen on validation images or fixed in advance, never on test scores. All test numbers in "
+     "this section come from one evaluation job (ml/study.py) that runs every model on the same images with "
+     "flip test-time augmentation, so they are directly comparable.")
+
+h3("1. Separating touching buildings")
+para("Pixel IoU does not show whether two touching houses come out as one blob, yet a land record counts buildings. "
+     "We therefore also score buildings one by one: a predicted building counts as found when it overlaps a true "
+     "building with IoU above 0.5 (the SpaceNet rule); buildings under 15 m2 are ignored on both sides. Three ways of "
+     "turning the predicted mask into buildings are compared: plain connected components (v1); a watershed that "
+     "splits a blob where it narrows (no training needed); and an edge head - E5 is E3 retrained with a second "
+     "output channel that marks roof outlines, and with the narrow gaps between neighbouring roofs weighted five "
+     "times more in the loss (the weight-map idea of the original U-Net paper [1]). Seeds are then taken from "
+     "building pixels away from any outline and grown back over the mask.")
+rows = [["Model", "Split", "Building F1", "Precision", "Recall", "Found / true", "Count error"]]
+for v in ("e1", "e3", "e5", "e6"):
+    for meth in ("cc", "watershed", "edge"):
+        b = SI.get("test", {}).get(v, {}).get("buildings", {}).get(meth)
+        if b is None and not (meth == "edge" and v in ("e1", "e3")):
+            if SI:
+                continue
+            rows.append([vlabel(v), meth] + [PENDING] * 5)
+            continue
+        if b is None:
+            continue
+        rows.append([vlabel(v), {"cc": "components", "watershed": "watershed", "edge": "edge head"}[meth],
+                     f"{b['f1']:.3f}", f"{b['precision']:.3f}", f"{b['recall']:.3f}",
+                     f"{b['buildings_found']} / {b['buildings_true']}", f"{b['count_error_pct']:+.1f}%"])
+table(rows, "Building-level scores on the Inria test tiles (IoU > 0.5 match, buildings >= 15 m2)",
+      widths=[2.0, 0.9, 0.7, 0.7, 0.6, 1.0, 0.7])
+
+h3("2. Ensembles and multi-scale inference")
+para("Two cheap ways to gain accuracy without training: averaging the probabilities of several models (an "
+     "ensemble), and running one model on the image at three sizes and averaging (multi-scale inference), which "
+     "helps with buildings and objects of unusual size. Both cost inference time in proportion to the number of "
+     "passes.")
+rows = [["Variant", "Buildings IoU (Inria)", "Drone mIoU (UAVid)"]]
+for v in dict.fromkeys(list(SI.get("test", {})) + list(SU.get("test", {})) or ["e1", "e3"]):
+    rows.append([vlabel(v), sget(SI, "test", v, "pixels", "iou"), sget(SU, "test", v, "miou")])
+table(rows, "Test scores of every model, ensemble and multi-scale variant (flip TTA; buildings at the val-tuned threshold)",
+      widths=[3.2, 1.5, 1.5])
+
+h3("3. Larger encoder and more training data")
+para("E6 replaces the MiT-B2 encoder (24.7 M parameters) with MiT-B4 (64 M) and trains for 16,000 instead of "
+     "10,000 steps. For buildings it also uses every remaining labelled Inria tile (tiles 22-36), so 29 instead of "
+     "14 training tiles per city; at about 14.5 GB these no longer fit in memory, so tiles are decoded once and "
+     "memory-mapped from disk. UAVid has no unused labelled frames, so there E6 is the larger encoder only. "
+     f"Buildings: E5 {sget(SI, 'test', 'e5', 'pixels', 'iou')} to E6 {sget(SI, 'test', 'e6', 'pixels', 'iou')} IoU. "
+     f"Drone scenes: E3 {sget(SU, 'test', 'e3', 'miou')} to E6 {sget(SU, 'test', 'e6', 'miou')} mIoU.")
+
+h3("4. How sure are the gains? Bootstrap confidence intervals")
+para("A test score is measured on a sample - 25 tiles, 15 drone flights - so it would differ on other images. To "
+     "show the gains are not luck, the test set was resampled with replacement 5,000 times (whole tiles for Inria, "
+     "whole flights for UAVid, since frames of one flight are alike) and every model re-scored on each resample. "
+     "The middle 95% of the results is the 95% confidence interval. Gains are computed on the same resample for "
+     "both models (a paired bootstrap), which cancels out how hard a particular resample is.")
+rows = [["Variant", "Buildings IoU [95% CI]", "Gain vs E1 [95% CI]", "Drone mIoU [95% CI]", "Gain vs E1 [95% CI]"]]
+for v in dict.fromkeys(list(BI_.get("variants", {})) + list(BU_.get("variants", {})) or ["e1", "e3"]):
+    bi, bu = BI_.get("variants", {}).get(v, {}), BU_.get("variants", {}).get(v, {})
+    rows.append([vlabel(v),
+                 f"{bi['score']:.3f} {ci(BI_, v)}" if bi else PENDING,
+                 f"{bi['gain_vs_e1']:+.3f} {ci(BI_, v, 'gain_vs_e1_ci95')}" if "gain_vs_e1" in bi else "-",
+                 f"{bu['score']:.3f} {ci(BU_, v)}" if bu else PENDING,
+                 f"{bu['gain_vs_e1']:+.3f} {ci(BU_, v, 'gain_vs_e1_ci95')}" if "gain_vs_e1" in bu else "-"])
+table(rows, "Test scores with 95% bootstrap confidence intervals (5,000 paired resamples)",
+      widths=[2.2, 1.3, 1.3, 1.3, 1.3])
+
+h3("5. Faster inference on a laptop CPU")
+para("The demo runs on a CPU. Each model was exported to ONNX and run with ONNX Runtime, both in 32-bit floats and "
+     "quantised to 8-bit integers (weights stored as int8, 4x smaller). Speed only matters if the output stays the "
+     "same, so the table also gives how closely each engine's masks agree with PyTorch's, on the demo images "
+     f"resized to 1024 x 1024 px ({OX.get('cpu_threads', PENDING)} CPU threads).")
+rows = [["Model", "Engine", "Size (MB)", "Seconds / image", "Speed-up", "Agreement with PyTorch"]]
+for r in OX.get("rows", []):
+    for e, lab in (("pytorch_fp32", "PyTorch fp32"), ("onnx_fp32", "ONNX Runtime fp32"), ("onnx_int8", "ONNX Runtime int8")):
+        rows.append([r["model"], lab, r["size_mb"][e], r["seconds_per_image"][e], f"x{r['speedup_vs_pytorch'][e]:.2f}",
+                     f"{r['agreement_with_pytorch'][e]:.4f}"])
+if len(rows) == 1:
+    rows.append([PENDING] * 6)
+table(rows, "CPU inference engines (agreement: IoU of building masks, or share of pixels with the same class)",
+      widths=[1.9, 1.3, 0.7, 0.9, 0.7, 1.0])
+
+h3("6. Map output: GeoJSON")
+para("A cadastral workflow needs vector outlines, not a coloured picture. The demo now turns each separated building "
+     "into a polygon with its area and offers it as a GeoJSON file that QGIS or ArcGIS opens directly. When the "
+     "upload is a GeoTIFF, its georeference is kept and the polygons come out in longitude and latitude, so they "
+     "overlay on a base map or a village survey; for a plain photo the coordinates are metres from the image corner.")
+figure(REP / "screenshots" / "demo_v2.png", "Demo v2: separated buildings, timings and GeoJSON download", 6.2)
 
 # ================================================================== 4 CONCLUSION
 h1("Conclusion")
@@ -565,14 +691,18 @@ bullets(["A restructured code base: a single ml/ package for data, training, eva
          f"(hackathon {g(E1U, *U_BEST, 'miou')}).",
          "Five-way comparison including a classical Random Forest and a transformer model.",
          "A fixed inference bug (predictions faded at image borders).",
-         "17 unit tests, reproducible Kaggle jobs, and a live laptop demo."])
+         "Version 2: building-level scores and an edge head that separates touching buildings, a larger encoder "
+         "trained on twice the building tiles, ensembles and multi-scale inference, bootstrap confidence intervals, "
+         "ONNX / int8 CPU inference, and GeoJSON export of building outlines.",
+         "26 unit tests, reproducible Kaggle jobs, and a live laptop demo."])
 para(D["credits"])
 h2("Remaining Work")
 bullets(["Fine-tune on Indian imagery (e.g. the hand-labelled Indian roofs and the UAVPal Bhopal drone survey used "
          "in the SIH finale system) and report scores on Indian test areas.",
-         "Instance-level metrics (houses found, touching houses merged) alongside pixel IoU.",
-         "Larger encoders and longer training once more GPU time is available; repeat runs with several seeds to "
-         "report the spread of each score.",
+         "Repeat each training run with several seeds: the bootstrap intervals cover variation in the test images, "
+         "not in training.",
+         "Calibrate the int8 models on real images (static quantisation) where dynamic quantisation changes the "
+         "masks too much.",
          "Feed the retrained building model into the SIH web-GIS application's model registry."])
 
 # ================================================================== 5 REFERENCES

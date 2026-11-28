@@ -22,5 +22,13 @@
   "inria_e3_segformer_b2": {
     "account": "me",
     "kernel": "manan69notknown/cadastrai-inria-e3-segformer-b2"
+  },
+  "inria_e5_segformer_b2_edge": {
+    "account": "me",
+    "kernel": "manan69notknown/cadastrai-inria-e5-segformer-b2-edge"
+  },
+  "inria_e6_segformer_b4_edge_alldata": {
+    "account": "me",
+    "kernel": "manan69notknown/cadastrai-inria-e6-segformer-b4-edge-alldata"
   }
 }

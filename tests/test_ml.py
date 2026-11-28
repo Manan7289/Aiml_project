@@ -174,3 +174,98 @@ def test_old_checkpoints_load_if_present():
 def test_group_names():
     assert tasks.group_of("inria", "tyrol-w12") == "tyrol-w"
     assert tasks.group_of("uavid", "seq21_000300") == "seq21"
+
+
+# ---------------------------------------------------------------- v2: buildings, edge head, study
+def _two_roofs(gap):
+    """Two 20x20 roofs side by side, `gap` px apart (gap=0: touching)."""
+    m = np.zeros((40, 60), np.uint8)
+    m[10:30, 5:25] = 1
+    m[10:30, 25 + gap:45 + gap] = 1
+    return m
+
+
+def test_object_matching_counts():
+    from ml.instances import components, match
+    gt = components(_two_roofs(3))
+    assert gt.max() == 2
+    assert match(gt, gt) == (2, 0, 0, 2, 2)
+    merged = components(_two_roofs(0))  # one blob covering both roofs: IoU 0.5 or less with each
+    assert match(gt, merged) == (0, 1, 2, 2, 1)
+
+
+def test_watershed_splits_roofs_joined_by_a_thin_strip():
+    from ml.instances import components, watershed_split
+    m = _two_roofs(4)
+    m[18:21, 25:29] = 1  # 3 px bridge between them
+    assert components(m).max() == 1
+    assert watershed_split(m, core_px=3, min_seed_px=5).max() == 2
+
+
+def test_edge_split_uses_the_edge_channel():
+    from ml.instances import edge_split
+    m = _two_roofs(0).astype(np.float32)  # touching: no gap in the mask at all
+    edge = np.zeros_like(m)
+    edge[:, 24:27] = 1  # the model says there is an outline between them
+    assert edge_split(m, edge, min_seed_px=5).max() == 2
+
+
+def test_edge_targets_and_loss():
+    from ml.losses import bce_dice_edge, edge_targets
+    t = torch.from_numpy(_two_roofs(3).astype(np.int64))[None]
+    edge, gaps = edge_targets(t)
+    assert edge[0, 20, 5] == 1 and edge[0, 20, 15] == 0  # outline yes, roof middle no
+    assert gaps[0, 20, 26] == 1 and gaps[0, 2, 2] == 0  # strip between roofs yes, open ground no
+    good = torch.stack([(t[0] == 1).float() * 20 - 10, edge[0] * 20 - 10])[None]
+    bad = -good
+    assert bce_dice_edge(good, t) < 0.1 < bce_dice_edge(bad, t)
+    t[0, :2] = IGNORE
+    assert torch.isfinite(bce_dice_edge(good, t))
+
+
+def test_edge_head_model_and_checkpoint(tmp_path):
+    pytest.importorskip("segmentation_models_pytorch")
+    from ml.models import build_model, load_model, save_checkpoint
+    m = build_model("segformer", "mit_b2", 1, pretrained=False, edge_head=True).eval()
+    with torch.no_grad():
+        assert m(torch.zeros(1, 3, 128, 128)).shape == (1, 2, 128, 128)
+    save_checkpoint(tmp_path / "x.pt", m, "segformer", "mit_b2", 1, edge_head=True)
+    m2, info = load_model(tmp_path / "x.pt")
+    assert info["edge_head"] and info["num_classes"] == 1
+
+
+def test_predict_probs_edge_channels_and_scales():
+    from ml.infer import labels_from_probs
+    img = np.zeros((300, 400, 3), np.uint8)
+    p = predict_probs(_Const([2.0, -2.0]), img, 1, window=256, tta=("h",), scales=(0.75, 1.0, 1.25))
+    assert p.shape == (2, 300, 400)
+    assert np.allclose(p[0], 1 / (1 + np.exp(-2)), atol=1e-4) and np.allclose(p[1], 1 / (1 + np.exp(2)), atol=1e-4)
+    assert (labels_from_probs(p, binary=True) == 1).all()
+
+
+def test_new_configs_and_all_tile_split():
+    assert len(inria.tile_names("train_all")) == 145
+    inria.assert_disjoint()
+    e6 = configs.get("inria_e6_segformer_b4_edge_alldata")
+    assert e6["encoder"] == "mit_b4" and e6["edge_head"] and e6["train_split"] == "train_all"
+
+
+def test_study_variants_are_fixed_without_test_scores():
+    from ml.study import plan_variants
+    v = plan_variants({k: None for k in ("e1", "e2", "e3", "e5", "e6")},
+                      {"e1": None, "e2": 0.76, "e3": 0.78, "e5": 0.79, "e6": 0.81})
+    assert v["ens_e2_e3"][0] == ["e2", "e3"]
+    assert v["ens_all_new"][0] == ["e2", "e3", "e5", "e6"]
+    assert v["ms_e6"] == (["e6"], (0.75, 1.0, 1.25))
+
+
+def test_bootstrap_ci_contains_point_and_detects_clear_gain():
+    from ml.stats import bootstrap
+    rng = np.random.default_rng(1)
+    per = lambda f: [{"name": f"austin{i}", "pixels": [int(f * 900 + rng.integers(0, 50)), 100, int((1 - f) * 900)]}  # noqa: E731
+                     for i in range(25)]
+    study = {"task": "inria", "test": {"e1": {"per_image": per(0.70)}, "e3": {"per_image": per(0.85)}}}
+    b = bootstrap(study, reps=500)
+    e3 = b["variants"]["e3"]
+    assert e3["ci95"][0] <= e3["score"] <= e3["ci95"][1]
+    assert e3["gain_vs_e1_ci95"][0] > 0 and e3["p_no_gain_vs_e1"] == 0

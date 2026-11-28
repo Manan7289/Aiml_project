@@ -27,7 +27,7 @@ from torch.utils.data import DataLoader
 from . import configs, tasks
 from .data.dataset import CropDataset
 from .evaluate import score_split
-from .losses import bce_dice, ce_dice
+from .losses import bce_dice, bce_dice_edge, ce_dice
 from .models import build_model, save_checkpoint
 
 
@@ -81,7 +81,9 @@ def train(cfg, data_root, out_dir, device=None, resume_from=None, log=print, val
                     num_workers=cfg["workers"], pin_memory=device == "cuda",
                     persistent_workers=False)
 
-    model = build_model(cfg["arch"], cfg["encoder"], nc, pretrained=cfg.get("pretrained", True)).to(device)
+    edge_head = bool(cfg.get("edge_head", False))
+    model = build_model(cfg["arch"], cfg["encoder"], nc, pretrained=cfg.get("pretrained", True),
+                        edge_head=edge_head).to(device)
     ema = AveragedModel(model, multi_avg_fn=get_ema_multi_avg_fn(cfg["ema"]), use_buffers=True)
     opt = torch.optim.AdamW(param_groups(model, cfg), weight_decay=cfg["weight_decay"])
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lr_lambda(cfg))
@@ -93,7 +95,12 @@ def train(cfg, data_root, out_dir, device=None, resume_from=None, log=print, val
         w = 1.0 / np.sqrt(np.maximum(freq, 1e-4))
         weights = torch.tensor(w / w.mean(), dtype=torch.float32, device=device)
         log(f"  class weights {np.round(w / w.mean(), 3).tolist()}")
-    loss_fn = (lambda lo, t: bce_dice(lo, t)) if cfg["loss"] == "bce_dice" else (lambda lo, t: ce_dice(lo, t, weights))
+    if cfg["loss"] == "bce_dice_edge":
+        loss_fn = lambda lo, t: bce_dice_edge(lo, t, cfg.get("gap_weight", 5.0))  # noqa: E731
+    elif cfg["loss"] == "bce_dice":
+        loss_fn = lambda lo, t: bce_dice(lo, t)  # noqa: E731
+    else:
+        loss_fn = lambda lo, t: ce_dice(lo, t, weights)  # noqa: E731
 
     it, best, history = 0, -1.0, []
     last = Path(resume_from) if resume_from else out_dir / "last.pt"
@@ -147,7 +154,7 @@ def train(cfg, data_root, out_dir, device=None, resume_from=None, log=print, val
         if metric > best:
             best = metric
             save_checkpoint(out_dir / "best.pt", ema.module, cfg["arch"], cfg["encoder"], nc, cfg["classes"],
-                            {"experiment": cfg["name"], "iter": it, "val_metric": metric})
+                            {"experiment": cfg["name"], "iter": it, "val_metric": metric}, edge_head=edge_head)
         torch.save({"model": model.state_dict(), "ema": ema.state_dict(), "opt": opt.state_dict(),
                     "sched": sched.state_dict(), "scaler": scaler.state_dict(), "iter": it,
                     "best": best, "history": history}, out_dir / "last.pt")

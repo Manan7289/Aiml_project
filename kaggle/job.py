@@ -80,12 +80,33 @@ def run_classical(job):
         run(task, DATA / task, OUT / f"{task}_e0_random_forest" / "results.json", log=log)
 
 
+def run_study(job):
+    """E7: every model of one task on the same test images (ml/study.py). Checkpoints come
+    from the baseline-weights dataset (E1) and the training kernels' outputs (E2-E6)."""
+    from ml import configs
+    from ml.study import run
+    task = job["task"]
+    paths = {}
+    base = {"inria": "inria_unet.pt", "uavid": "uavid_unet.pt"}[task]
+    if find_input(base):
+        paths["e1"] = find_input(base)
+    for exp in configs.EXPERIMENTS:
+        if not exp.startswith(task) or "e2a" in exp:
+            continue
+        hits = sorted(Path("/kaggle/input").rglob(f"{exp}/best.pt"))
+        if hits:
+            paths[exp.split("_")[1]] = hits[0]
+    log("checkpoints:", {k: str(v) for k, v in paths.items()})
+    run(task, paths, DATA / task, OUT / f"study_{task}.json", log=log)
+
+
 if __name__ == "__main__":
     setup()
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "job.json").write_text(json.dumps(JOB, indent=2))  # noqa: F821
     try:
-        {"train_eval": run_train_eval, "baselines": run_baselines, "classical": run_classical}[JOB["kind"]](JOB)  # noqa: F821
+        {"train_eval": run_train_eval, "baselines": run_baselines, "classical": run_classical,
+         "study": run_study}[JOB["kind"]](JOB)  # noqa: F821
         log("JOB OK")
     except Exception:
         traceback.print_exc()

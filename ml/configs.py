@@ -7,6 +7,14 @@ E2a new training pipeline, SAME data as the old model (isolates the pipeline)
 E2  new training pipeline + more training data
 E3  transformer encoder (SegFormer MiT-B2) on the E2 pipeline
 E4  best of the above + test-time augmentation + threshold tuned on val (evaluation only)
+
+v2 (after the v1.0 submission):
+E5  E3 + an edge head: a second output for roof outlines, and gaps between roofs weigh
+    more in the loss, so touching buildings come out separate (building-level scores)
+E6  E5 with the larger SegFormer MiT-B4 encoder and, for Inria, every remaining labelled
+    tile (22-36 too); for UAVid, B4 trained longer (UAVid has no unused labelled frames)
+E7  evaluation only (ml/study.py): ensembles, multi-scale inference, building-level
+    scores and bootstrap confidence intervals over test tiles / flights
 """
 
 INRIA_BASE = dict(
@@ -42,6 +50,9 @@ UAVID_BASE = dict(
 
 SEGFORMER = dict(arch="segformer", encoder="mit_b2", batch=8, iters=10000, lr=2e-4, enc_lr_mult=0.3, weight_decay=1e-2)
 UNET_R34 = dict(arch="unet", encoder="resnet34")
+EDGE = dict(edge_head=True, loss="bce_dice_edge", gap_weight=5.0)
+# B4 has 64M parameters; batch 8 at 512 px fits a 16 GB T4 with mixed precision
+SEGFORMER_B4 = dict(SEGFORMER, encoder="mit_b4", iters=16000, warmup=800)
 
 EXPERIMENTS = {
     "inria_e2a_unet_r34_samedata": {**INRIA_BASE, **UNET_R34, "train_split": "train_old"},
@@ -50,6 +61,10 @@ EXPERIMENTS = {
     "uavid_e2a_unet_r34_samedata": {**UAVID_BASE, **UNET_R34, "train_stride": 2},
     "uavid_e2_unet_r34": {**UAVID_BASE, **UNET_R34},
     "uavid_e3_segformer_b2": {**UAVID_BASE, **SEGFORMER},
+    "inria_e5_segformer_b2_edge": {**INRIA_BASE, **SEGFORMER, **EDGE},
+    "inria_e6_segformer_b4_edge_alldata": {**INRIA_BASE, **SEGFORMER_B4, **EDGE, "train_split": "train_all",
+                                            "mmap": True, "max_minutes": 660},
+    "uavid_e6_segformer_b4": {**UAVID_BASE, **SEGFORMER_B4, "max_minutes": 660},
 }
 
 # the hackathon checkpoints (E1). The colour-biased one is, judging by its name and the

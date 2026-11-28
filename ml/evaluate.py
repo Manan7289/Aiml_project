@@ -14,7 +14,7 @@ import numpy as np
 import torch
 from PIL import Image
 
-from . import tasks
+from . import instances, tasks
 from .data import uavid
 from .infer import labels_from_probs, predict_probs
 from .metrics import BinaryStats, ConfusionMatrix
@@ -90,7 +90,7 @@ def sample_saver(out_dir, task, per_split=6, crop=1024):
         c = min(crop, h, w)
         y, x = (h - c) // 2, (w - c) // 2
         sl = (slice(y, y + c), slice(x, x + c))
-        lab = labels_from_probs(prob)[sl]
+        lab = labels_from_probs(prob, binary=task == "inria")[sl]
         if task == "inria":
             gt_vis = (mask[sl] == 1).astype(np.uint8) * 255
             pr_vis = lab * 255
@@ -100,6 +100,31 @@ def sample_saver(out_dir, task, per_split=6, crop=1024):
         Image.fromarray(gt_vis).save(out_dir / f"{name}_truth.png")
         Image.fromarray(pr_vis).save(out_dir / f"{name}_pred.png")
     return save
+
+
+MIN_BUILDING_M2 = 15  # smaller blobs (true or predicted) are not counted as buildings
+
+
+def object_scorer(methods, threshold, gsd=0.3):
+    """Callback for score_split: splits each prediction into buildings with every method
+    in `methods` and matches them against the true buildings. Also keeps per-image counts
+    so ml/study.py can bootstrap confidence intervals."""
+    min_px = int(round(MIN_BUILDING_M2 / gsd ** 2))
+    stats = {m: instances.ObjectStats() for m in methods}
+    per_image = []
+
+    def on_image(name, img, mask, prob):
+        gt = instances.components(mask == 1, min_px)
+        row = {"name": name}
+        for m in methods:
+            row[m] = stats[m].update(gt, instances.split(m, prob, threshold, min_px))
+        per_image.append(row)
+    return on_image, stats, per_image
+
+
+def chain(*fns):
+    fns = [f for f in fns if f]
+    return (lambda *a: [f(*a) for f in fns]) if fns else None
 
 
 def evaluate_checkpoint(ckpt, task, root, out_json, device=None, tta=(), samples_dir=None,
@@ -127,8 +152,15 @@ def evaluate_checkpoint(ckpt, task, root, out_json, device=None, tta=(), samples
         s_plain, g_plain, spm = score_split(model, task, nc, test_names, root, "test", device, log=log)
         log("  test (TTA)")
         saver = sample_saver(samples_dir, task) if samples_dir else None
+        methods = ["cc", "watershed"] + (["edge"] if info.get("edge_head") else [])
+        obj_cb, obj_stats, obj_rows = object_scorer(methods, t_tta_thr)
         s_tta, g_tta, spm_tta = score_split(model, task, nc, test_names, root, "test", device, tta,
-                                            on_image=saver, log=log)
+                                            on_image=chain(saver, obj_cb), log=log)
+        res["edge_head"] = bool(info.get("edge_head"))
+        res["test_buildings"] = {"min_area_m2": MIN_BUILDING_M2, "match": "IoU > 0.5, one to one",
+                                 "threshold": t_tta_thr, "tta": list(tta),
+                                 "methods": {m: st.scores() for m, st in obj_stats.items()},
+                                 "per_image": obj_rows}
         res.update({
             "val": {"plain@0.5": _r(v_plain.scores(0.5)), "tta@0.5": _r(v_tta.scores(0.5)),
                     "best_threshold_plain": t_plain_thr, "best_threshold_tta": t_tta_thr},

@@ -1,4 +1,6 @@
 """Loading the images of a split for either task, behind one interface."""
+from pathlib import Path
+
 import numpy as np
 
 from .data import inria, uavid
@@ -32,12 +34,30 @@ def load(task, split, name, root):
     return uavid.load_frame(root, "train" if split == "train" else split, name)
 
 
+def _mmap(task, split, name, root):
+    """Decode once to .npy on local disk, then memory-map it: the OS pages in only the
+    crops training reads, so a split larger than RAM still trains (E6 uses 145 tiles)."""
+    d = Path(root) / "npy"
+    d.mkdir(parents=True, exist_ok=True)
+    pi, pm = d / f"{split}_{name}_img.npy", d / f"{split}_{name}_mask.npy"
+    if not (pi.exists() and pm.exists()):
+        img, m = load(task, split, name, root)
+        np.save(pi, img)
+        np.save(pm, m)
+        del img, m
+        if task == "inria":  # the .tif is no longer needed; keeps disk use near one copy
+            for f in inria._paths(root, name):
+                Path(f).unlink(missing_ok=True)
+    return np.load(pi, mmap_mode="r"), np.load(pm, mmap_mode="r")
+
+
 def load_split(task, split, root, cfg=None, names=None, log=print):
+    cfg = cfg or {}
     names = names or split_names(task, split, cfg)
     download(task, split, names, root)
     imgs, masks = [], []
     for i, n in enumerate(names):
-        img, m = load(task, split, n, root)
+        img, m = _mmap(task, split, n, root) if (cfg.get("mmap") and split == "train") else load(task, split, n, root)
         imgs.append(img)
         masks.append(m)
         if i % 10 == 0:

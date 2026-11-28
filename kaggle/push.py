@@ -3,6 +3,7 @@
     python kaggle/push.py push inria_e2_unet_r34                # train + evaluate an experiment
     python kaggle/push.py push baselines                         # re-score the hackathon weights (E1)
     python kaggle/push.py push classical                         # RandomForest baseline (E0, CPU)
+    python kaggle/push.py push study_inria                       # E7: ensembles, multi-scale, buildings
     python kaggle/push.py status
     python kaggle/push.py fetch                                  # download finished outputs to results/kaggle/
 
@@ -66,11 +67,20 @@ def job_spec(name):
         return {"kind": "baselines", "task": name.split("_")[1] if "_" in name else None}, True
     if name == "classical":
         return {"kind": "classical", "tasks": ["inria", "uavid"]}, False
+    if name.startswith("study_"):
+        return {"kind": "study", "task": name.split("_", 1)[1]}, True
     raise SystemExit(f"unknown job {name}")
 
 
 def slug(name):
     return "cadastrai-" + name.replace("_", "-")
+
+
+def kernel_sources(job, resume_from_kernel):
+    if job["kind"] == "study":  # the finished training kernels of this task, whose outputs hold best.pt
+        state = json.loads(STATE.read_text()) if STATE.exists() else {}
+        return [s["kernel"] for n, s in state.items() if n.startswith(job["task"]) and n in configs.EXPERIMENTS]
+    return [resume_from_kernel] if resume_from_kernel else []
 
 
 def push(name, account, resume_from_kernel=None):
@@ -87,8 +97,8 @@ def push(name, account, resume_from_kernel=None):
     (d / "run.py").write_text(src, encoding="utf-8")
     meta = {"id": f"{user}/{slug(name)}", "title": slug(name), "code_file": "run.py", "language": "python",
             "kernel_type": "script", "is_private": True, "enable_gpu": gpu, "enable_internet": True,
-            "dataset_sources": [f"{user}/{WEIGHTS_DATASET}"] if job["kind"] == "baselines" else [],
-            "competition_sources": [], "kernel_sources": [resume_from_kernel] if resume_from_kernel else []}
+            "dataset_sources": [f"{user}/{WEIGHTS_DATASET}"] if job["kind"] in ("baselines", "study") else [],
+            "competition_sources": [], "kernel_sources": kernel_sources(job, resume_from_kernel)}
     (d / "kernel-metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     args = ["kernels", "push", "-p", str(d)] + (["--accelerator", "NvidiaTeslaT4"] if gpu else [])
     out = kaggle(args, account)

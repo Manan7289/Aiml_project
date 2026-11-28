@@ -29,8 +29,8 @@ def main():
     img = np.array(Image.open(SAMPLE).convert("RGB"))
     old = next(n for n in app.MODELS if n.startswith("Buildings") and "(old)" in n)
     new = next(n for n in app.new if n.startswith("Buildings"))  # best new model first
-    o_img, o_txt = app.run_one(old, img, 0.3, False)
-    n_img, n_txt = app.run_one(new, img, 0.3, False)
+    o_img, o_txt, _ = app.run_one(old, img, 0.3, False)
+    n_img, n_txt, _ = app.run_one(new, img, 0.3, False)
     fig, ax = plt.subplots(1, 3, figsize=(13, 5.2))
     for a, im, title, txt in ((ax[0], img, "Uploaded image (Austin, not used for training)", ""),
                               (ax[1], o_img, "Hackathon model (E1)", strip_md(o_txt)),
