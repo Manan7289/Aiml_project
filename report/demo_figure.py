@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT / "demo"))
 sys.path.insert(0, str(ROOT))
 import app  # noqa: E402  (builds the Gradio UI object but does not launch it)
 
-SAMPLE = ROOT / "demo" / "samples" / "inria_austin1.jpg"
+SAMPLE = ROOT / "demo" / "samples" / "inria_chicago2.jpg"  # row houses: where separating buildings matters
 
 
 def strip_md(t):
@@ -32,7 +32,7 @@ def main():
     o_img, o_txt, _ = app.run_one("inria", old, img, 0.3, False)
     n_img, n_txt, _ = app.run_one("inria", new, img, 0.3, False)
     fig, ax = plt.subplots(1, 3, figsize=(13, 5.2))
-    for a, im, title, txt in ((ax[0], img, "Uploaded image (Austin, not used for training)", ""),
+    for a, im, title, txt in ((ax[0], img, "Uploaded image (Chicago, not used for training)", ""),
                               (ax[1], o_img, "Hackathon model (E1)", strip_md(o_txt)),
                               (ax[2], n_img, f"Retrained model ({new.replace(' (new)', '')})", strip_md(n_txt))):
         a.imshow(im)

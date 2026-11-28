@@ -20,7 +20,8 @@ from docx.shared import Inches, Pt
 
 ROOT = Path(__file__).resolve().parent.parent
 REP = ROOT / "report"
-TEMPLATE = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(r"D:\Desktop_Archive\hackathon\cadastraai\Mini_Project_Report_Template.docx")
+# the CSET312 template as sent by the course teacher (kept in the repo)
+TEMPLATE = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent / "template" / "teacher_template.docx"
 OUT = REP / "CadastraAI_Mini_Project_Report.docx"
 D = json.loads((REP / "details.json").read_text(encoding="utf-8"))
 PENDING = "[pending]"
@@ -125,8 +126,11 @@ BODY = "Body Double Space 0.5 First Line"
 
 # ------------------------------------------------------------------ front matter
 set_text(P[0], D["title"])
+NS = len(D["students"])  # the template has slots for three students; unused ones are removed
 for i, s in zip((5, 6, 7), D["students"]):
-    set_text(P[i], f"{s['name']} ({s['enroll']})")
+    set_text(P[i], f"{s['name'].upper()} ({s['enroll']})")
+for i in (5, 6, 7)[NS:]:
+    remove(P[i])
 set_text(P[19], D["date"])
 set_text(P[23], f"I/We hereby declare that the work which is being presented in the report entitled "
                 f"“{D.get('title_display', D['title'])}”, is an authentic record of my/our own work carried out during the period "
@@ -134,6 +138,9 @@ set_text(P[23], f"I/We hereby declare that the work which is being presented in 
 for (ni, ei), s in zip(((29, 30), (31, 32), (33, 34)), D["students"]):
     set_text(P[ni], s["name"])
     set_text(P[ei], f"(Enroll. No. {s['enroll']})")
+for ni, ei in ((29, 30), (31, 32), (33, 34))[NS:]:
+    remove(P[ni])
+    remove(P[ei])
 set_text(P[42], f"I/We would like to take this opportunity to express my/our deepest gratitude to my/our mentor, "
                 f"{D['mentor']}, for guiding, supporting, and helping me/us in every possible way. We also thank the "
                 f"Smart India Hackathon 2026 organisers for problem statement 26012, which started this work, and "
@@ -141,11 +148,12 @@ set_text(P[42], f"I/We would like to take this opportunity to express my/our dee
 names = D["students"]
 set_text(P[47], names[0]["name"]); set_text(P[48], f"(Enroll. No. {names[0]['enroll']})")
 set_text(P[50], names[1]["name"]); set_text(P[51], f"(Enroll. No. {names[1]['enroll']})")
-extra = copy.deepcopy(P[50]._p); P[51]._p.addnext(extra)
-extra2 = copy.deepcopy(P[51]._p); extra.addnext(extra2)
 from docx.text.paragraph import Paragraph  # noqa: E402
-set_text(Paragraph(extra, P[50]._parent), names[2]["name"])
-set_text(Paragraph(extra2, P[51]._parent), f"(Enroll. No. {names[2]['enroll']})")
+if NS > 2:  # the acknowledgement has two name slots; add one for a third student
+    extra = copy.deepcopy(P[50]._p); P[51]._p.addnext(extra)
+    extra2 = copy.deepcopy(P[51]._p); extra.addnext(extra2)
+    set_text(Paragraph(extra, P[50]._parent), names[2]["name"])
+    set_text(Paragraph(extra2, P[51]._parent), f"(Enroll. No. {names[2]['enroll']})")
 
 # table of contents: replace the static sample entries with a real TOC field
 set_text(P[66], "Right-click the contents below and choose Update Field (or press F9) to refresh page numbers.")
@@ -406,11 +414,21 @@ para("The system has no database. Its persistent data are files: image tiles and
      "relate to splits; each results file references exactly one checkpoint and one split.")
 h2("User Interface")
 h3("User Description and Mockup")
-para("The demo (demo/app.py, built with Gradio) has two tabs. \"Try it\" takes an image upload or one of the bundled "
-     "sample images that no model trained on, two model choices (left and right), the image's ground resolution and "
-     "an optional test-time-augmentation switch. It shows both models' predictions overlaid on the image with "
-     "building counts and area or class shares. \"Results\" shows the tables and figures of Section 3.7.")
-figure(REP / "figures" / "demo_screenshot.png", "Demo output: hackathon model and retrained model on an image not used for training", 6.2)
+para("The demo (demo/app.py, built with Gradio) runs offline on a laptop CPU and has four tabs. \"Buildings\" takes "
+     "a straight-down aerial image, a bundled sample that no model trained on, or a GeoTIFF; \"Drone scene\" takes an "
+     "oblique drone photo. Keeping the two tasks apart means a model is never run on the wrong kind of image. Each "
+     "task tab compares two models on a drag slider (hackathon model on the left, retrained model on the right), "
+     "with a card per model giving its architecture, size and test score, and a summary of what it found: the "
+     "number of separate buildings, built-up area and time taken, or the share of each land-cover class. A "
+     "\"Confidence\" view shows the probability map instead of the decision. For buildings the demo lists every "
+     "building with its area and shape and offers GeoJSON and CSV downloads. Settings (ground resolution, how "
+     "touching buildings are split, straight outlines, colour correction, test-time augmentation and a faster ONNX "
+     "engine) sit in a collapsed panel. \"Results\" shows the tables and figures of Section 3.7, and \"How it works\" "
+     "explains the pipeline.")
+figure(REP / "screenshots" / "demo_v2.png", "Demo, Buildings tab: hackathon model (left of the slider) against the retrained "
+       "model with an edge head (right), on an image not used for training", 6.2)
+figure(REP / "screenshots" / "demo_v2_drone.png", "Demo, Drone scene tab: land-cover classes, the share of each class, "
+       "and both models' timings", 6.2)
 
 h2("System Implementation")
 para("Data. Inria: 5000 x 5000 px tiles at 0.3 m/px from Austin, Chicago, Kitsap, West Tyrol and Vienna. Tiles 1-2 "
@@ -564,7 +582,9 @@ BU_ = _load("results/kaggle/study_uavid/out/study_uavid_bootstrap.json")
 OX = _load("results/onnx_benchmark.json")
 VLABEL = {"e1": "E1 hackathon U-Net", "e2": "E2 U-Net R34", "e3": "E3 SegFormer-B2", "e5": "E5 SegFormer-B2 + edge head",
           "e6": "E6 SegFormer-B4 + edge head (+ all tiles for Inria)", "ens_e2_e3": "Ensemble E2 + E3",
-          "ens_all_new": "Ensemble of all new models"}
+          "ens_all_new": "Ensemble of all new models", "post_clean": "Best model + mask cleanup",
+          "post_regular": "Best model + cleanup + straight outlines"}
+NA = "n/a"  # variant not run for that task (e.g. edge head and post-processing are buildings only)
 
 
 E6K = "inria_e6_segformer_b4_edge_alldata"
@@ -600,7 +620,7 @@ para("After the first version (kept unchanged in version control as release v1.0
      "this section come from one evaluation job (ml/study.py) that runs every model on the same images with "
      "flip test-time augmentation, so they are directly comparable.")
 
-h3("1. Separating touching buildings")
+h3("Separating touching buildings")
 E5B = SI.get("test", {}).get("e5", {}).get("buildings", {})
 para("Pixel IoU does not show whether two touching houses come out as one blob, yet a land record counts buildings. "
      "We therefore also score buildings one by one: a predicted building counts as found when it overlaps a true "
@@ -628,26 +648,30 @@ table(rows, "Building-level scores on the Inria test tiles (IoU > 0.5 match, bui
       widths=[2.0, 0.9, 0.7, 0.7, 0.6, 1.0, 0.7])
 if "edge" in E5B:
     para(f"Every model without an edge head undercounts badly: merged neighbours become one blob, so the hackathon "
-         f"model finds {SI['test']['e1']['buildings']['cc']['count_error_pct']:+.0f}% buildings and even SegFormer-B2 "
-         f"(E3) {SI['test']['e3']['buildings']['cc']['count_error_pct']:+.0f}%. The watershed recovers a few points. "
+         f"model finds {-SI['test']['e1']['buildings']['cc']['count_error_pct']:.0f}% too few buildings and even "
+         f"SegFormer-B2 (E3) {-SI['test']['e3']['buildings']['cc']['count_error_pct']:.0f}% too few. The watershed "
+         "recovers a few points. "
          f"The edge head fixes it: E5 finds {E5B['edge']['buildings_found']:,} buildings against "
          f"{E5B['edge']['buildings_true']:,} true ones ({E5B['edge']['count_error_pct']:+.1f}%), and its building-level "
          f"F1 rises to {E5B['edge']['f1']:.3f} from {SI['test']['e3']['buildings']['cc']['f1']:.3f} for E3. The "
          f"extra output also improves pixel IoU slightly ({sget(SI, 'test', 'e5', 'pixels', 'iou')} against "
          f"{sget(SI, 'test', 'e3', 'pixels', 'iou')}), because the weighted gaps teach the model exactly where roofs end.")
+figure(REP / "figures" / "demo_screenshot.png", "Row houses in Chicago, on an image not used for training: the hackathon "
+       "model merges neighbouring houses into blocks, the edge-head model (E5) separates them", 6.4)
 
-h3("2. Ensembles and multi-scale inference")
+h3("Ensembles and multi-scale inference")
 para("Two cheap ways to gain accuracy without training: averaging the probabilities of several models (an "
      "ensemble), and running one model on the image at three sizes and averaging (multi-scale inference), which "
      "helps with buildings and objects of unusual size. Both cost inference time in proportion to the number of "
      "passes.")
 rows = [["Variant", "Buildings IoU (Inria)", "Drone mIoU (UAVid)"]]
 for v in dict.fromkeys(list(SI.get("test", {})) + list(SU.get("test", {})) or ["e1", "e3"]):
-    rows.append([vlabel(v), sget(SI, "test", v, "pixels", "iou"), sget(SU, "test", v, "miou")])
+    rows.append([vlabel(v), sget(SI, "test", v, "pixels", "iou") if v in SI.get("test", {}) or not SI else NA,
+                 sget(SU, "test", v, "miou") if v in SU.get("test", {}) or not SU else NA])
 table(rows, "Test scores of every model, ensemble and multi-scale variant (flip TTA; buildings at the val-tuned threshold)",
       widths=[3.2, 1.5, 1.5])
 
-h3("3. Larger encoder and more training data")
+h3("Larger encoder and more training data")
 para("E6 replaces E5's MiT-B2 encoder (24.7 M parameters) with MiT-B4 (64 M) and uses every remaining labelled "
      "Inria tile (tiles 22-36), so 29 instead of 14 training tiles per city; at about 14.5 GB these no longer fit "
      "in memory, so tiles are decoded once and memory-mapped from disk. Because of the GPU time available it was "
@@ -656,7 +680,7 @@ para("E6 replaces E5's MiT-B2 encoder (24.7 M parameters) with MiT-B4 (64 M) and
      f"{sget(SI, 'test', 'e6', 'pixels', 'iou')}. (UAVid has no unused labelled frames, so this was not repeated "
      "for drone scenes.)")
 
-h3("4. How sure are the gains? Bootstrap confidence intervals")
+h3("How sure are the gains? Bootstrap confidence intervals")
 para("A test score is measured on a sample - 25 tiles, 15 drone flights - so it would differ on other images. To "
      "show the gains are not luck, the test set was resampled with replacement 5,000 times (whole tiles for Inria, "
      "whole flights for UAVid, since frames of one flight are alike) and every model re-scored on each resample. "
@@ -666,14 +690,14 @@ rows = [["Variant", "Buildings IoU [95% CI]", "Gain vs E1 [95% CI]", "Drone mIoU
 for v in dict.fromkeys(list(BI_.get("variants", {})) + list(BU_.get("variants", {})) or ["e1", "e3"]):
     bi, bu = BI_.get("variants", {}).get(v, {}), BU_.get("variants", {}).get(v, {})
     rows.append([vlabel(v),
-                 f"{bi['score']:.3f} {ci(BI_, v)}" if bi else PENDING,
+                 f"{bi['score']:.3f} {ci(BI_, v)}" if bi else (NA if BI_ else PENDING),
                  f"{bi['gain_vs_e1']:+.3f} {ci(BI_, v, 'gain_vs_e1_ci95')}" if "gain_vs_e1" in bi else "-",
-                 f"{bu['score']:.3f} {ci(BU_, v)}" if bu else PENDING,
+                 f"{bu['score']:.3f} {ci(BU_, v)}" if bu else (NA if BU_ else PENDING),
                  f"{bu['gain_vs_e1']:+.3f} {ci(BU_, v, 'gain_vs_e1_ci95')}" if "gain_vs_e1" in bu else "-"])
 table(rows, "Test scores with 95% bootstrap confidence intervals (5,000 paired resamples)",
       widths=[2.2, 1.3, 1.3, 1.3, 1.3])
 
-h3("5. Faster inference on a laptop CPU")
+h3("Faster inference on a laptop CPU")
 para("The demo runs on a CPU. Each model was exported to ONNX and run with ONNX Runtime, both in 32-bit floats and "
      "quantised to 8-bit integers (weights stored as int8, 4x smaller). Speed only matters if the output stays the "
      "same, so the table also gives how closely each engine's masks agree with PyTorch's, on the demo images "
@@ -699,7 +723,7 @@ if len(rows) == 1:
 table(rows, "CPU inference engines (agreement: IoU of building masks, or share of pixels with the same class)",
       widths=[1.9, 1.3, 0.7, 0.9, 0.7, 1.0])
 
-h3("6. Preprocessing: robustness to imaging conditions")
+h3("Preprocessing: robustness to imaging conditions")
 para("Survey imagery is often darker, hazier or softer than benchmark tiles. Every test tile was also scored after "
      "being darkened, veiled with haze, or blurred, with and without an automatic colour correction (each colour "
      "channel stretched so its 1st-99th percentile spans the full range). Plain inference, threshold 0.5.")
@@ -719,7 +743,7 @@ if RB:
          "already taught it what the correction does, so for it the correction is unnecessary. Blur is not helped "
          "by a colour fix. The demo therefore offers the correction as an option, off by default.")
 
-h3("7. Cleaner masks and straight outlines")
+h3("Cleaner masks and straight outlines")
 para("Two post-processing steps were scored on the best model's predictions: filling small holes and dropping "
      "specks, and straightening each building's outline (wobble removed; a nearly rectangular building snapped "
      "to its rotated rectangle), as a surveyor would draw it.")
@@ -734,12 +758,11 @@ para("Cleaning changes almost nothing, because the model rarely leaves holes or 
      "score unchanged, so it is worth it where it matters - map output - and the demo applies it only to the "
      "exported polygons and outlines.")
 
-h3("8. Map output: GeoJSON")
+h3("Map output: GeoJSON")
 para("A cadastral workflow needs vector outlines, not a coloured picture. The demo now turns each separated building "
      "into a polygon with its area and offers it as a GeoJSON file that QGIS or ArcGIS opens directly. When the "
      "upload is a GeoTIFF, its georeference is kept and the polygons come out in longitude and latitude, so they "
      "overlay on a base map or a village survey; for a plain photo the coordinates are metres from the image corner.")
-figure(REP / "screenshots" / "demo_v2.png", "Demo v2: separated buildings, timings and GeoJSON download", 6.2)
 
 # ================================================================== 4 CONCLUSION
 h1("Conclusion")

@@ -2,9 +2,14 @@
   "title": "CADASTRAAI: AI-BASED BUILDING AND LAND-COVER MAPPING FROM DRONE IMAGERY",
   "title_display": "CadastraAI: AI-Based Building and Land-Cover Mapping from Drone Imagery",
   "students": [
-    {"name": "[STUDENT 1 NAME]", "enroll": "[E23CSEXXXX]"},
-    {"name": "[STUDENT 2 NAME]", "enroll": "[E23CSEXXXX]"},
-    {"name": "[STUDENT 3 NAME]", "enroll": "[E23CSEXXXX]"}
+    {
+      "name": "Manan Garg",
+      "enroll": "S24CSEU0104"
+    },
+    {
+      "name": "Panav Gupta",
+      "enroll": "S24CSEU1876"
+    }
   ],
   "mentor": "[Dr. MENTOR NAME, Designation]",
   "date": "Dec 2026",

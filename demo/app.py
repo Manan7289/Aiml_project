@@ -342,7 +342,7 @@ with gr.Blocks(title="CadastraAI demo") as app:
                 with gr.Tab("Image"):
                     b_img = gr.Image(type="numpy", label="Aerial or satellite image (straight down)", height=300)
                     if s_inria:
-                        gr.Examples(s_inria, inputs=b_img, label="Samples (test-area images, not used for training)")
+                        gr.Examples(s_inria, inputs=b_img, label="Samples (validation tiles, not used for training)")
                 with gr.Tab("GeoTIFF"):
                     b_geo = gr.File(label="GeoTIFF: outlines are exported in longitude / latitude",
                                     file_types=[".tif", ".tiff"])
