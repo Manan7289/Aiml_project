@@ -63,8 +63,8 @@ EXPERIMENTS = {
     "uavid_e3_segformer_b2": {**UAVID_BASE, **SEGFORMER},
     "inria_e5_segformer_b2_edge": {**INRIA_BASE, **SEGFORMER, **EDGE},
     "inria_e6_segformer_b4_edge_alldata": {**INRIA_BASE, **SEGFORMER_B4, **EDGE, "train_split": "train_all",
-                                            "mmap": True, "iters": 6000, "warmup": 400,
-                                            "max_minutes": 300},  # shortened: GPU time
+                                            "mmap": True, "iters": 10000, "warmup": 400,
+                                            "max_minutes": 600},  # same step count as E5 (v1 run: 6000)
     "uavid_e6_segformer_b4": {**UAVID_BASE, **SEGFORMER_B4, "max_minutes": 600},
 }
 
