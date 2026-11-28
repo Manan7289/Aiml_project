@@ -507,7 +507,7 @@ table([["File", "Role"],
        ["kaggle/push.py, kaggle/job.py", "Packages the code into a Kaggle GPU job, fetches the outputs"],
        ["ml/report.py, report/*.py", "Results tables and figures; this report"],
        ["demo/app.py", "Gradio live demo"],
-       ["tests/test_ml.py", "17 unit tests: splits, metrics, losses, augmentation, inference, models"]],
+       ["tests/test_ml.py", "29 unit tests: splits, metrics, losses, augmentation, inference, models, instances, post-processing"]],
       "Source files", widths=[2.6, 3.6])
 para("Example: the metric that every result in this report rests on (ml/metrics.py).", BODY)
 code("""
@@ -525,7 +525,12 @@ class BinaryStats:
 
 h2("Experiments and Results")
 para("All scores below are on the held-out test sets described above. \"TTA\" means the prediction is averaged over "
-     "flipped copies of the image; the tuned threshold was chosen on validation images only.")
+     "flipped copies of the image; the tuned threshold was chosen on validation images only. In Tables 4 and 5 every "
+     "model is scored with plain inference at threshold 0.5; only the E4 row adds TTA and the tuned threshold. Section "
+     "3.8 scores every model with TTA (buildings at the tuned threshold), so the same model scores slightly higher "
+     "there. For example, the Random Forest scores "
+     f"{g(E0I, *I_PLAIN, 'iou')} here and {g(E0I, 'test', 'plain@val_threshold', 'overall', 'iou')} at its "
+     "validation-tuned threshold, the setting used in the abstract.")
 rows = [["Exp", "Model", "IoU", "Precision", "Recall", "F1"]]
 for key, label in ((E0I, "Random Forest"), (E1I, "Hackathon U-Net"), ("inria_e1b_hackathon_colourbiased", "Hackathon U-Net, colour-biased"),
                    ("inria_e2_unet_r34", "U-Net R34, new pipeline"), ("inria_e3_segformer_b2", "SegFormer-B2"),
@@ -536,7 +541,7 @@ for key, label in ((E0I, "Random Forest"), (E1I, "Hackathon U-Net"), ("inria_e1b
     code_ = {"inria_e1b_hackathon_colourbiased": "E1b"}.get(key, key.split("_")[1].upper()[:2])
     rows.append([code_, label] + [g(key, *I_PLAIN, m) for m in ("iou", "precision", "recall", "f1")])
 rows.append(["E4", f"Best ({BEST.get('inria', 'pending')}) + TTA + tuned threshold"] + [g(BI, *I_BEST, m) for m in ("iou", "precision", "recall", "f1")])
-table(rows, "Building extraction, Inria test set (25 unseen tiles)", widths=[0.5, 2.6, 0.8, 0.9, 0.8, 0.7])
+table(rows, "Building extraction, Inria test set (25 unseen tiles; plain inference at threshold 0.5 except E4)", widths=[0.5, 2.6, 0.8, 0.9, 0.8, 0.7])
 rows = [["Exp", "Model", "mIoU", "Pixel accuracy", "Human IoU", "Static car IoU"]]
 for key, label in ((E0U, "Random Forest"), (E1U, "Hackathon U-Net"), ("uavid_e2_unet_r34", "U-Net R34, new pipeline"),
                    ("uavid_e3_segformer_b2", "SegFormer-B2")):
@@ -544,7 +549,7 @@ for key, label in ((E0U, "Random Forest"), (E1U, "Hackathon U-Net"), ("uavid_e2_
                  g(key, *U_PLAIN, "per_class_iou", "Human"), g(key, *U_PLAIN, "per_class_iou", "Static Car")])
 rows.append(["E4", f"Best ({BEST.get('uavid', 'pending')}) + TTA", g(BU, *U_BEST, "miou"), g(BU, *U_BEST, "pixel_accuracy"),
              g(BU, *U_BEST, "per_class_iou", "Human"), g(BU, *U_BEST, "per_class_iou", "Static Car")])
-table(rows, "Drone scene segmentation, UAVid official test set (150 frames)", widths=[0.5, 2.2, 0.8, 1.1, 0.9, 1.0])
+table(rows, "Drone scene segmentation, UAVid official test set (150 frames; plain inference except E4)", widths=[0.5, 2.2, 0.8, 1.1, 0.9, 1.0])
 figure(F / "inria_1_test_score.png", "Building extraction: test IoU by experiment")
 figure(F / "uavid_1_test_score.png", "Drone scenes: test mIoU by experiment")
 figure(F / "inria_2_training_curves.png", "Validation IoU during training (buildings)")
@@ -555,7 +560,7 @@ figure(F / "uavid_4_confusion.png", "Confusion matrix of the final drone-scene m
 figure(F / "inria_5_examples.png", "Examples from unseen test tiles", 6.2)
 figure(F / "uavid_5_examples.png", "Examples from unseen test flights", 6.2)
 h3("Discussion")
-para(f"Deep learning against classical ML. The Random Forest reaches a building IoU of {g(E0I, *I_PLAIN, 'iou')} and a "
+para(f"Deep learning against classical ML. The Random Forest reaches a building IoU of {g(E0I, *I_PLAIN, 'iou')} at threshold 0.5 and a "
      f"drone-scene mIoU of {g(E0U, *U_PLAIN, 'miou')}; the CNNs score two to three times as high. A pixel's colour and local texture "
      "do not say whether it is a roof or a paved yard; the shape and context a CNN sees across 512 px do.")
 para(f"What the new pipeline and data added. On the same test images and with the same settings, the new building model "
