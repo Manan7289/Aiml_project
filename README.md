@@ -23,11 +23,25 @@ scored on held-out test sets (Inria tiles 9-13 of each city; UAVid's official 15
 | E3 | SegFormer MiT-B2, same pipeline |
 | E4 | Best of E2/E3 + test-time augmentation + threshold tuned on val |
 
+Version 2 (the first submission is the git tag `v1.0`):
+
+| Exp / part | What |
+|---|---|
+| E5 | E3 + an edge head: a second output for roof outlines, gaps between roofs weighted 5x, so touching buildings separate |
+| E6 | SegFormer MiT-B4; for Inria also every remaining labelled tile (memory-mapped, ~14.5 GB) |
+| E7 `ml/study.py` | Every model on the same test images: ensembles, multi-scale, building-level F1 and count error, mask cleanup and straightened outlines, robustness to dark / hazy / blurred images with and without auto colour correction |
+| `ml/stats.py` | Paired bootstrap 95% confidence intervals (resampling whole tiles / flights) |
+| `ml/export_onnx.py` | ONNX + int8 export, CPU speed and agreement with PyTorch |
+| `demo/` | Task tabs, before/after slider, confidence view, building table, GeoJSON + CSV export (lon/lat from a GeoTIFF) |
+
 ```powershell
-python -m venv --system-site-packages .venv; .venv\Scripts\pip install segmentation-models-pytorch==0.5.0 gradio
-.venv\Scripts\python -m pytest tests/test_ml.py -q -p no:asyncio      # 17 unit tests
-.venv\Scripts\python kaggle/push.py push inria_e2_unet_r34            # train + evaluate on a Kaggle T4
+python -m venv .venv; .venv\Scripts\pip install -r requirements-ml.txt --extra-index-url https://download.pytorch.org/whl/cpu
+.venv\Scripts\python -m pytest tests/test_ml.py -q -p no:asyncio      # unit tests (also run by GitHub Actions)
+.venv\Scripts\python kaggle/push.py push inria_e5_segformer_b2_edge   # train + evaluate on a Kaggle T4
+.venv\Scripts\python kaggle/push.py push study_inria                  # E7, once the training runs are done
 .venv\Scripts\python kaggle/push.py status; .venv\Scripts\python kaggle/push.py fetch
+.venv\Scripts\python -m ml.stats results\kaggle\study_inria\out\study_inria.json   # confidence intervals
+.venv\Scripts\python -m ml.export_onnx                                 # models/onnx + results/onnx_benchmark.json
 .venv\Scripts\python -m ml.report                                      # results/summary.md + results/figures
 .venv\Scripts\python report/build_report.py                            # fills the CSET312 report template
 .venv\Scripts\python demo/app.py                                       # live demo on http://127.0.0.1:7860
