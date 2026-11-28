@@ -191,6 +191,13 @@ for i, (a, e) in enumerate(ABBR, 1):
 for row in abbr_t.rows:
     row.cells[0].width, row.cells[1].width = Inches(1.6), Inches(4.4)
 P[115]._p.addnext(abbr_t._tbl)
+# the template pads the abbreviation page with 19 empty lines so the abstract lands on the next page; with the
+# shorter abbreviation table they pushed the abstract half-way down its page and the empty line after it onto a
+# blank page. Use a real page break instead. (P[141] holds the section break and stays.)
+for i in range(119, 138):
+    remove(P[i])
+P[138].paragraph_format.page_break_before = True
+remove(P[140])
 
 ABSTRACT_V1 = (  # superseded by the abstract written at the end of this script
     "Land records in India are still largely produced by hand: surveyors trace buildings, roads and plot boundaries "
@@ -915,7 +922,7 @@ ABSTRACT = (
     "where the hackathon model finds 23% too few). On drone scenes SegFormer reaches a test mIoU of "
     f"{g(BU, *U_BEST, 'miou')} against {g(E1U, *U_BEST, 'miou')} and {g(E0U, *U_PLAIN, 'miou')}, with the largest gains "
     "on people and parked cars. The study also fixed a bug that faded predictions along every image border, showed "
-    "that colour augmentation makes the new models robust to dark and hazy imagery, and found that ensembles add "
+    "that the retrained models lose almost nothing on dark or hazy imagery where the hackathon model does, and found that ensembles add "
     "little. Training ran on free Kaggle GPUs; a laptop demo compares old and new models and exports building "
     "outlines as GeoJSON.")
 set_text(P[139], ABSTRACT)
