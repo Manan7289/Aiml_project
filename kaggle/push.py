@@ -77,7 +77,13 @@ def slug(name):
 def kernel_sources(job, resume_from_kernel):
     if job["kind"] == "study":  # the finished training kernels of this task, whose outputs hold best.pt
         state = json.loads(STATE.read_text()) if STATE.exists() else {}
-        return [s["kernel"] for n, s in state.items() if n.startswith(job["task"]) and n in configs.EXPERIMENTS]
+        done = []
+        for n, s in state.items():  # only finished runs: a running kernel has no output to mount yet
+            if n.startswith(job["task"]) and n in configs.EXPERIMENTS:
+                if "complete" in kaggle(["kernels", "status", s["kernel"]], s["account"], check=False).lower():
+                    done.append(s["kernel"])
+        print("study inputs:", done)
+        return done
     return [resume_from_kernel] if resume_from_kernel else []
 
 
