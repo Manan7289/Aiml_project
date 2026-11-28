@@ -11,7 +11,7 @@
       "enroll": "S24CSEU1876"
     }
   ],
-  "mentor": "[Dr. MENTOR NAME, Designation]",
+  "mentor": "Dr. Mala Saraswat, Associate Professor",
   "date": "Dec 2026",
   "period": "August 2026 to December 2026",
   "credits": "[Who did which part: e.g. the finale SIH models (roof Mask R-CNN stack, SegFormer land cover, parcel boundaries) were trained by STUDENT 1; the hackathon Inria and UAVid U-Nets by ...; this study's retraining, evaluation and demo by ...]"
