@@ -1,6 +1,8 @@
 # DATASETS - DO NOT UPLOAD
 data/datasets/
 data/
+!ml/data/
+!results/kaggle/*/src/ml/data/
 **/datasets/
 
 # Python
