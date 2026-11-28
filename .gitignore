@@ -1,6 +1,7 @@
 # DATASETS - DO NOT UPLOAD
 data/datasets/
 data/
+!ml/data/
 **/datasets/
 
 # Python
