@@ -30,5 +30,13 @@
   "study_uavid": {
     "account": "me",
     "kernel": "manan69notknown/cadastrai-study-uavid"
+  },
+  "inria_e6_segformer_b4_edge_alldata": {
+    "account": "me",
+    "kernel": "manan69notknown/cadastrai-inria-e6-segformer-b4-edge-alldata"
+  },
+  "study_inria": {
+    "account": "me",
+    "kernel": "manan69notknown/cadastrai-study-inria"
   }
 }
