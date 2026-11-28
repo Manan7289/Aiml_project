@@ -1,0 +1,134 @@
+{
+  "cpu_threads": 4,
+  "cpu": "Intel64 Family 6 Model 142 Stepping 12, GenuineIntel",
+  "rows": [
+    {
+      "model": "inria_e1_hackathon_unet",
+      "task": "inria",
+      "image_px": "1024x1024",
+      "images": 4,
+      "size_mb": {
+        "pytorch_fp32": 93.4,
+        "onnx_fp32": 93.2,
+        "onnx_int8_dynamic": 23.4,
+        "onnx_int8_static": 23.6
+      },
+      "seconds_per_image": {
+        "pytorch_fp32": 6.06,
+        "onnx_fp32": 5.84,
+        "onnx_int8_dynamic": 74.01,
+        "onnx_int8_static": 3.06
+      },
+      "speedup_vs_pytorch": {
+        "pytorch_fp32": 1.0,
+        "onnx_fp32": 1.04,
+        "onnx_int8_dynamic": 0.08,
+        "onnx_int8_static": 1.98
+      },
+      "agreement_with_pytorch": {
+        "pytorch_fp32": 1.0,
+        "onnx_fp32": 1.0,
+        "onnx_int8_dynamic": 0.9904,
+        "onnx_int8_static": 0.9783
+      },
+      "agreement_measure": "IoU between building masks",
+      "recommended": "onnx_int8_static"
+    },
+    {
+      "model": "uavid_e1_hackathon_unet",
+      "task": "uavid",
+      "image_px": "1024x1024",
+      "images": 3,
+      "size_mb": {
+        "pytorch_fp32": 93.4,
+        "onnx_fp32": 93.2,
+        "onnx_int8_dynamic": 23.4,
+        "onnx_int8_static": 23.6
+      },
+      "seconds_per_image": {
+        "pytorch_fp32": 5.61,
+        "onnx_fp32": 4.63,
+        "onnx_int8_dynamic": 83.07,
+        "onnx_int8_static": 6.32
+      },
+      "speedup_vs_pytorch": {
+        "pytorch_fp32": 1.0,
+        "onnx_fp32": 1.21,
+        "onnx_int8_dynamic": 0.07,
+        "onnx_int8_static": 0.89
+      },
+      "agreement_with_pytorch": {
+        "pytorch_fp32": 1.0,
+        "onnx_fp32": 1.0,
+        "onnx_int8_dynamic": 0.9793,
+        "onnx_int8_static": 0.9746
+      },
+      "agreement_measure": "share of pixels with the same class",
+      "recommended": "onnx_fp32"
+    },
+    {
+      "model": "inria_e3_segformer_b2",
+      "task": "inria",
+      "image_px": "1024x1024",
+      "images": 4,
+      "size_mb": {
+        "pytorch_fp32": 94.4,
+        "onnx_fp32": 94.8,
+        "onnx_int8_dynamic": 24.6,
+        "onnx_int8_static": 25.5
+      },
+      "seconds_per_image": {
+        "pytorch_fp32": 13.74,
+        "onnx_fp32": 7.31,
+        "onnx_int8_dynamic": 29.06,
+        "onnx_int8_static": 6.04
+      },
+      "speedup_vs_pytorch": {
+        "pytorch_fp32": 1.0,
+        "onnx_fp32": 1.88,
+        "onnx_int8_dynamic": 0.47,
+        "onnx_int8_static": 2.28
+      },
+      "agreement_with_pytorch": {
+        "pytorch_fp32": 1.0,
+        "onnx_fp32": 1.0,
+        "onnx_int8_dynamic": 0.9808,
+        "onnx_int8_static": 0.939
+      },
+      "agreement_measure": "IoU between building masks",
+      "recommended": "onnx_fp32"
+    },
+    {
+      "model": "uavid_e3_segformer_b2",
+      "task": "uavid",
+      "image_px": "1024x1024",
+      "images": 3,
+      "size_mb": {
+        "pytorch_fp32": 94.4,
+        "onnx_fp32": 94.8,
+        "onnx_int8_dynamic": 24.6,
+        "onnx_int8_static": 25.5
+      },
+      "seconds_per_image": {
+        "pytorch_fp32": 7.38,
+        "onnx_fp32": 6.94,
+        "onnx_int8_dynamic": 21.66,
+        "onnx_int8_static": 7.04
+      },
+      "speedup_vs_pytorch": {
+        "pytorch_fp32": 1.0,
+        "onnx_fp32": 1.06,
+        "onnx_int8_dynamic": 0.34,
+        "onnx_int8_static": 1.05
+      },
+      "agreement_with_pytorch": {
+        "pytorch_fp32": 1.0,
+        "onnx_fp32": 1.0,
+        "onnx_int8_dynamic": 0.981,
+        "onnx_int8_static": 0.9106
+      },
+      "agreement_measure": "share of pixels with the same class",
+      "recommended": "onnx_fp32"
+    }
+  ]
+}
