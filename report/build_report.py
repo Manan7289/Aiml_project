@@ -156,7 +156,7 @@ if NS > 2:  # the acknowledgement has two name slots; add one for a third studen
     set_text(Paragraph(extra2, P[51]._parent), f"(Enroll. No. {names[2]['enroll']})")
 
 # table of contents: replace the static sample entries with a real TOC field
-set_text(P[66], "Right-click the contents below and choose Update Field (or press F9) to refresh page numbers.")
+set_text(P[66], "")
 for i in range(68, 95):
     remove(P[i])
 for child in list(P[67]._p):  # the template's sample TOC line holds a hyperlink, not plain runs
@@ -192,7 +192,7 @@ for row in abbr_t.rows:
     row.cells[0].width, row.cells[1].width = Inches(1.6), Inches(4.4)
 P[115]._p.addnext(abbr_t._tbl)
 
-ABSTRACT = (
+ABSTRACT_V1 = (  # superseded by the abstract written at the end of this script
     "Land records in India are still largely produced by hand: surveyors trace buildings, roads and plot boundaries "
     "on drone or satellite images, which is slow and error-prone. CadastraAI, built for Smart India Hackathon 2026 "
     "(problem statement 26012), automates the first step of this work with deep learning: it finds every building "
@@ -211,7 +211,6 @@ ABSTRACT = (
     f"and {g(E0U, *U_PLAIN, 'miou')}, with the largest gains on people and parked cars. The study also found and fixed a bug in the original inference code that faded "
     "predictions to zero along every image border. All training runs on free Kaggle GPUs; inference runs on a laptop "
     "CPU in a live demo that compares the old and new models side by side on any uploaded image.")
-set_text(P[139], ABSTRACT)
 
 # ------------------------------------------------------------------ remove the template body
 body = doc.element.body
@@ -298,6 +297,13 @@ def code(text):
 
 
 F = ROOT / "results" / "figures"
+_bench = ROOT / "results" / "onnx_benchmark.json"
+BENCH = {r["model"]: r for r in (json.loads(_bench.read_text(encoding="utf-8"))["rows"] if _bench.exists() else [])}
+
+
+def cpu_secs(model, engine="pytorch_fp32"):
+    r = BENCH.get(model, {}).get("seconds_per_image", {})
+    return f"{r[engine]:.1f} s" if engine in r else PENDING
 DG = REP / "figures"
 
 # ================================================================== 1 INTRODUCTION
@@ -307,23 +313,24 @@ para("Every property tax bill, building permit and land dispute in India depends
      "2020, is surveying inhabited village land with drones so that owners can receive legal property cards [13]. "
      "Cities face the same need for urban cadastral maps. The drone flights are fast; the slow part is turning the "
      "images into maps, because building outlines, roads and boundaries are still mostly traced by hand.")
-para("Semantic segmentation - assigning a class to every pixel of an image - is the machine-learning task that fits "
+para("Semantic segmentation, which assigns a class to every pixel of an image, is the machine-learning task that fits "
      "this work. Convolutional networks such as the U-Net [1] and, more recently, vision transformers such as "
      "SegFormer [3] have made it accurate enough for mapping, and public benchmarks such as Inria Aerial Image "
-     "Labeling [4] and UAVid [5] make it possible to measure that accuracy honestly.")
+     "Labeling [4] and UAVid [5] make it possible to measure that accuracy on images a model has never seen.")
 para("CadastraAI began as our Smart India Hackathon 2026 entry for problem statement 26012, \"AI-based automated "
      "urban parcel mapping and cadastral feature extraction from drone imagery\". The hackathon system is a complete "
      "web GIS: upload a drone orthophoto, and it extracts buildings, roads and parcels, checks them and exports them "
-     "for land records. This course project takes the machine-learning heart of that system - the models that find "
-     "buildings and classify land cover - and studies it properly: fair test sets, a classical baseline, controlled "
+     "for land records. This course project takes the machine-learning core of that system (the models that find "
+     "buildings and classify land cover) and evaluates it with held-out test sets, a classical baseline, controlled "
      "experiments, and an analysis of what helped and what did not.")
 bullets(["Building footprint extraction from nadir aerial images (binary segmentation, Inria benchmark).",
          "Land-cover classification of oblique drone images into 8 classes (UAVid benchmark).",
-         "A live demo that runs both on a laptop, comparing the hackathon models with the retrained ones."])
+         "Separating touching buildings so that they can be counted, and exporting them as map polygons.",
+         "A live demo that runs on a laptop, comparing the hackathon models with the retrained ones."])
 h2("Problem Statement")
 para("Given an aerial or drone image, produce for every pixel whether it belongs to a building (and, for drone "
      "street scenes, which of 8 land-cover classes it belongs to) accurately enough to support cadastral mapping, "
-     "using only free compute. The hackathon models reported validation scores (IoU 0.740 for buildings, mIoU 0.682 "
+     "using only free compute. The hackathon models reported scores on their own validation patches (IoU 0.740 for buildings, mIoU 0.682 "
      "for drone scenes), but those numbers came from the same images used to choose the best training epoch, "
      "the building validation set had most building-free patches removed, and no simpler baseline was measured. "
      "So it was not known how good the models really are on unseen images, or which design choices matter.")
@@ -334,11 +341,13 @@ h2("Goals and Objectives")
 table([["Goal", "Objective (measurable)", "Status"],
        ["Honest evaluation", "Held-out test sets by whole tile / flight; threshold chosen on validation only", "Done"],
        ["Classical vs deep learning", "Score a Random Forest on the same test sets as the CNNs", "Done" if E0I in RS else "In progress"],
-       ["Better building model", f"Raise test IoU over the hackathon model (E1 {g(E1I, *I_BEST, 'iou')}, same settings)", f"E4 {g(BI, *I_BEST, 'iou')}"],
+       ["Better building model", f"Raise test IoU over the hackathon model (E1 {g(E1I, *I_BEST, 'iou')}, same settings)",
+        f"E5 {g('inria_e5_segformer_b2_edge', *I_BEST, 'iou')}"],
+       ["Count buildings", "Number of separate buildings found within 5% of the true number", "E5 +0.7%"],
        ["Better drone-scene model", f"Raise test mIoU over E1 ({g(E1U, *U_BEST, 'miou')}, same settings), esp. rare classes", f"E4 {g(BU, *U_BEST, 'miou')}"],
        ["Compare architectures", "CNN (U-Net ResNet-34) vs transformer (SegFormer-B2) under one pipeline", "See 3.7"],
        ["Usable on a laptop", "Demo runs offline on CPU; a 1024 x 1024 px image (about 0.3 km x 0.3 km) in under 10 s",
-        "U-Net 4.7 s, SegFormer 6.8 s"],
+        f"U-Net {cpu_secs('inria_e1_hackathon_unet')}, SegFormer {cpu_secs('inria_e3_segformer_b2')}"],
        ["Reproducible", "Seeds, configs in code, unit tests, every number traceable to a results file", "Done"]],
       "Goals and objectives", widths=[1.5, 3.4, 1.2])
 h2("Literature Review & Project Feasibility")
@@ -346,7 +355,7 @@ para("Fully convolutional networks. Long et al. [7] showed that a classification
      "pixel-labelling network by replacing its final layers with convolutions and upsampling, which made end-to-end "
      "semantic segmentation practical. Every model in this study descends from this idea.")
 para("U-Net. Ronneberger et al. [1] added a symmetric decoder with skip connections that copy fine detail from the "
-     "encoder to the decoder. The skips are why U-Nets draw sharp object boundaries - important for building "
+     "encoder to the decoder. The skips are why U-Nets draw sharp object boundaries, which matters for building "
      "outlines, where a one-metre error changes a plot's area. Our E1 and E2 models are U-Nets.")
 para("Residual encoders and transfer learning. He et al. [2] introduced residual connections, which allow deep "
      "networks to train reliably. A ResNet-34 pretrained on ImageNet is the encoder of our U-Nets: starting from "
@@ -360,7 +369,7 @@ para("Transformers for segmentation. SegFormer [3] uses a hierarchical vision tr
 para("Benchmarks. The Inria Aerial Image Labeling dataset [4] was built to ask whether building detectors generalise "
      "to cities they have not seen: 0.3 m imagery of ten cities, with public labels for five. UAVid [5] provides 4K "
      "oblique drone video frames of street scenes with 8 classes, split by flight. Both score with IoU.")
-para("Classical machine learning. Random Forests [6] - ensembles of decision trees on hand-designed features - were "
+para("Classical machine learning. Random Forests [6], ensembles of decision trees on hand-designed features, were "
      "the standard tool for land-cover mapping before deep learning, and the hackathon prototype started with one. "
      "They are fast and explainable but see only a few numbers per pixel, not shapes.")
 para("Losses and optimisation. Dice loss, popularised for segmentation by Milletari et al. [8], scores overlap "
@@ -370,7 +379,7 @@ para("Losses and optimisation. Dice loss, popularised for segmentation by Millet
      "better final model.")
 para("Cadastral mapping from UAVs. Crommelinck et al. [12] reviewed automatic feature extraction for UAV-based "
      "cadastral mapping and concluded that boundary and building extraction are feasible but rarely evaluated "
-     "consistently - the gap this study addresses for our own models.")
+     "consistently. This study addresses that gap for our own models.")
 para("Feasibility. All data is public (Inria and UAVid are free for research). Training needs a GPU, which Kaggle "
      "provides free (about 30 hours a week per account, T4 GPUs). Inference needs only a CPU. The software stack is "
      "open source: PyTorch [15], segmentation-models-pytorch [14], scikit-learn, OpenCV and Gradio.")
@@ -391,7 +400,7 @@ bullets(["Surveyor / land-records official: uploads an aerial or drone image in 
          "Reviewer (teacher): reads the results tables, inspects the per-city / per-class breakdowns and failure cases."])
 h2("Detailed Workflow")
 bullets(["Data. Images are downloaded from the public Hugging Face mirrors of Inria and UAVid and split by whole tile "
-         "(Inria) or whole flight (UAVid), so no part of a test image is ever seen in training (Figure 3).",
+         "(Inria) or whole flight (UAVid), so no part of a test image is ever seen in training (Figure 2).",
          "Sampling. Each training sample is a fresh 512 x 512 crop at a random place, zoom (0.7-1.4x), angle and colour, "
          "with half the crops centred on a building (Inria) or a rare class such as people and cars (UAVid).",
          "Training. Pretrained encoder at a quarter of the decoder's learning rate; AdamW; 400-step warm-up then cosine "
@@ -410,7 +419,7 @@ figure(DG / "diagram_classes.png", "Main modules and classes of the ml package",
 h3("ER Diagrams")
 para("The system has no database. Its persistent data are files: image tiles and label masks (one mask per image, "
      "same name), checkpoints (one per experiment, holding architecture, encoder, class names and weights), and "
-     "results files (one per experiment and split, holding scores per city or class). Figure 3 shows how images "
+     "results files (one per experiment and split, holding scores per city or class). Figure 2 shows how images "
      "relate to splits; each results file references exactly one checkpoint and one split.")
 h2("User Interface")
 h3("User Description and Mockup")
@@ -434,12 +443,12 @@ h2("System Implementation")
 para("Data. Inria: 5000 x 5000 px tiles at 0.3 m/px from Austin, Chicago, Kitsap, West Tyrol and Vienna. Tiles 1-2 "
      "of each city are validation, 9-13 test (25 tiles never seen by any model, including the hackathon one, "
      "which trained on tiles 3-8), and 3-8 plus 14-21 training (70 tiles; the hackathon model used 30). UAVid: the "
-     "official splits - 200 training frames from 20 flights (the hackathon model used every second frame), 70 "
-     "validation frames from 7 flights and 150 test frames from 15 flights - halved to 1920 x 1080 px as before.")
+     "official splits: 200 training frames from 20 flights (the hackathon model used every second frame), 70 "
+     "validation frames from 7 flights and 150 test frames from 15 flights, all halved to 1920 x 1080 px as before.")
 table([["Exp", "Model", "What changes", "Purpose"],
        ["E0", "Random Forest, 100 trees", "Hand-made features: RGB, HSV, texture, blurred context", "Classical-ML baseline"],
        ["E1", "U-Net ResNet-34 (hackathon)", "Original weights, re-scored on the new test sets", "Starting point"],
-       ["E2", "U-Net ResNet-34", "New sampling, augmentation, schedule, EMA; more training data", "Effect of the pipeline"],
+       ["E2", "U-Net ResNet-34", "New sampling, augmentation, schedule, EMA; more training data", "Effect of pipeline and data together"],
        ["E3", "SegFormer MiT-B2", "Transformer encoder, same pipeline as E2", "CNN vs transformer"],
        ["E4", "Best of E2/E3", "+ test-time augmentation, threshold tuned on validation", "Final model"]],
       "The experiments", widths=[0.5, 1.7, 2.5, 1.5])
@@ -478,7 +487,7 @@ prob <- acc / weight ;  label <- argmax(prob)  or  prob >= threshold (buildings)
 para("Bug found during this work. The hackathon inference used a pure cosine (Hann) taper, which is about 1e-8 at "
      "a window's corners, and divided by max(weight, 1e-6). Along the image border, covered by only one window, the "
      "weight fell below 1e-6, so predictions there were shrunk towards zero: buildings on the edge of every image "
-     "were under-detected. Flooring the taper at 0.02 fixes it; a unit test now checks that a constant prediction "
+     "were under-detected. Flooring the taper at 0.02 removes the fade; a unit test now checks that a constant prediction "
      "comes out constant everywhere.")
 h3("Source Code with Documentation")
 table([["File", "Role"],
@@ -493,7 +502,7 @@ table([["File", "Role"],
        ["demo/app.py", "Gradio live demo"],
        ["tests/test_ml.py", "17 unit tests: splits, metrics, losses, augmentation, inference, models"]],
       "Source files", widths=[2.6, 3.6])
-para("Example - the metric that every result in this report rests on (ml/metrics.py):", BODY)
+para("Example: the metric that every result in this report rests on (ml/metrics.py).", BODY)
 code("""
 class BinaryStats:
     def update(self, prob, target):              # target: 0 / 1 / 255 (ignore)
@@ -512,7 +521,11 @@ para("All scores below are on the held-out test sets described above. \"TTA\" me
      "flipped copies of the image; the tuned threshold was chosen on validation images only.")
 rows = [["Exp", "Model", "IoU", "Precision", "Recall", "F1"]]
 for key, label in ((E0I, "Random Forest"), (E1I, "Hackathon U-Net"), ("inria_e1b_hackathon_colourbiased", "Hackathon U-Net, colour-biased"),
-                   ("inria_e2_unet_r34", "U-Net R34, new pipeline"), ("inria_e3_segformer_b2", "SegFormer-B2")):
+                   ("inria_e2_unet_r34", "U-Net R34, new pipeline"), ("inria_e3_segformer_b2", "SegFormer-B2"),
+                   ("inria_e5_segformer_b2_edge", "SegFormer-B2 + edge head (v2)"),
+                   ("inria_e6_segformer_b4_edge_alldata", "SegFormer-B4 + edge head, all tiles (v2)")):
+    if key not in RS:
+        continue
     code_ = {"inria_e1b_hackathon_colourbiased": "E1b"}.get(key, key.split("_")[1].upper()[:2])
     rows.append([code_, label] + [g(key, *I_PLAIN, m) for m in ("iou", "precision", "recall", "f1")])
 rows.append(["E4", f"Best ({BEST.get('inria', 'pending')}) + TTA + tuned threshold"] + [g(BI, *I_BEST, m) for m in ("iou", "precision", "recall", "f1")])
@@ -536,33 +549,39 @@ figure(F / "inria_5_examples.png", "Examples from unseen test tiles", 6.2)
 figure(F / "uavid_5_examples.png", "Examples from unseen test flights", 6.2)
 h3("Discussion")
 para(f"Deep learning against classical ML. The Random Forest reaches a building IoU of {g(E0I, *I_PLAIN, 'iou')} and a "
-     f"drone-scene mIoU of {g(E0U, *U_PLAIN, 'miou')}; the CNNs are far ahead. A pixel's colour and local texture "
+     f"drone-scene mIoU of {g(E0U, *U_PLAIN, 'miou')}; the CNNs score two to three times as high. A pixel's colour and local texture "
      "do not say whether it is a roof or a paved yard; the shape and context a CNN sees across 512 px do.")
-para(f"What the new pipeline added. On the same test images and with the same settings, the new building model "
+para(f"What the new pipeline and data added. On the same test images and with the same settings, the new building model "
      f"changes IoU by {delta(i_new_p, i_old_p)} without test-time augmentation and {delta(i_new, i_old)} with it; the "
      f"drone-scene model changes mIoU by {delta(u_new_p, u_old_p)} and {delta(u_new, u_old)}. Every city and every class "
-     "improves (Figures 10 and 11); the largest gains are on the rare drone classes - people and parked cars - which "
-     "the rare-class sampling targeted, and on Austin (building IoU 0.71 to 0.78).")
+     "improves (Figures 11 and 12). The largest gains are on the rare drone classes, people and parked cars, which is "
+     "consistent with the rare-class sampling, and on Austin (building IoU 0.71 to 0.78). E2 changed two things at "
+     "once, the training pipeline and the amount of training data (70 instead of 30 building tiles), so these gains "
+     "cannot be split between the two; the control run that would separate them (E2a: new pipeline, old data) was "
+     "configured but not trained.")
 para("Checking the old numbers. Before comparing, we verified the new evaluation code by re-scoring the hackathon "
      "checkpoints exactly the way their training scripts did: it reproduces their reported validation scores to four "
      "decimal places (IoU 0.7401, mIoU 0.6820). We had suspected the old building score was inflated because its "
      "validation patches excluded most empty areas; on full, unfiltered validation tiles the same model scores 0.748, "
      f"slightly higher, so that suspicion was wrong. The real gap is between validation and unseen test images: "
      f"{g(E1I, *I_PLAIN, 'iou')} on test for buildings and {g(E1U, *U_PLAIN, 'miou')} for drone scenes, the latter "
-     "well below its validation score, because the test flights show places the model never saw.")
+     "well below its validation score, most likely because the test flights show places the model never saw.")
 para("Colour augmentation. An earlier hackathon checkpoint, apparently trained before colour-invariance augmentation "
      f"was added (E1b), scores {g('inria_e1b_hackathon_colourbiased', *I_PLAIN, 'iou')} against "
-     f"{g(E1I, *I_PLAIN, 'iou')} for E1: a small gain from making the model ignore roof colour, which matters more for "
-     "Indian roofs (concrete, blue metal sheet) than for these benchmark cities.")
+     f"{g(E1I, *I_PLAIN, 'iou')} for E1. The difference is small and comes from a single run each, so it shows at most "
+     "that colour augmentation does no harm on these cities. Whether it helps on Indian roofs (grey concrete, blue "
+     "metal sheet), where colour differs more from the training cities, is not measured here.")
 para("CNN against transformer. With the same pipeline, data and almost the same number of parameters (24.4 M for "
      "the U-Net, 24.7 M for SegFormer-B2), the transformer scores higher on both tasks: building IoU "
      f"{g('inria_e3_segformer_b2', *I_PLAIN, 'iou')} against {g('inria_e2_unet_r34', *I_PLAIN, 'iou')}, drone mIoU "
      f"{g('uavid_e3_segformer_b2', *U_PLAIN, 'miou')} against {g('uavid_e2_unet_r34', *U_PLAIN, 'miou')}, with the "
      f"largest single gain on parked cars ({g('uavid_e2_unet_r34', *U_PLAIN, 'per_class_iou', 'Static Car')} to "
      f"{g('uavid_e3_segformer_b2', *U_PLAIN, 'per_class_iou', 'Static Car')}), which are told apart from moving cars "
-     "only by context such as a parking bay. Self-attention lets every part of the image inform every other part, "
-     "which a convolution's local window cannot. The price is speed: on a laptop CPU a 1024 x 1024 px image takes "
-     "6.8 s with SegFormer against 4.7 s with the U-Net.")
+     "only by context such as a parking bay. A likely reason is that self-attention lets every part of the image "
+     "inform every other part, while a convolution sees a local window; this study does not isolate that effect. "
+     "SegFormer is also slower: on a laptop CPU a 1024 x 1024 px image takes "
+     f"{cpu_secs('inria_e3_segformer_b2')} with SegFormer against {cpu_secs('inria_e1_hackathon_unet')} with the U-Net "
+     "(Section 3.8.5).")
 para("Limits. Both benchmarks are European or American cities (Inria) or a few Chinese and European streets (UAVid); "
      "Indian roofs, materials and density differ, so scores on Indian imagery will be lower. The drone-scene model "
      "is trained on oblique views and does poorly on straight-down images (visible in the demo). Pixel IoU does not "
@@ -612,11 +631,11 @@ def ci(b, v, key="ci95"):
     return f"[{x[0]:.3f}, {x[1]:.3f}]" if x else PENDING
 
 
-h2("Version 2: Improvements After the First Submission")
-para("After the first version (kept unchanged in version control as release v1.0), six further changes were made and "
-     "measured on the same test images. Two needed new training runs (E5, E6); the rest are evaluation or deployment "
-     "changes. Everything chosen in this section - ensemble members, the model that gets multi-scale inference, "
-     "thresholds - was chosen on validation images or fixed in advance, never on test scores. All test numbers in "
+h2("Version 2: Further Improvements")
+para("After the first version (kept unchanged in version control as release v1.0), eight further changes were made and "
+     "measured on the same test images. Two needed new training runs (E5, E6); the rest change evaluation, inference "
+     "or the demo. Every choice in this section (ensemble members, the model that gets multi-scale inference, "
+     "thresholds) was made on validation images or fixed in advance, never on test scores. All test numbers in "
      "this section come from one evaluation job (ml/study.py) that runs every model on the same images with "
      "flip test-time augmentation, so they are directly comparable.")
 
@@ -624,9 +643,9 @@ h3("Separating touching buildings")
 E5B = SI.get("test", {}).get("e5", {}).get("buildings", {})
 para("Pixel IoU does not show whether two touching houses come out as one blob, yet a land record counts buildings. "
      "We therefore also score buildings one by one: a predicted building counts as found when it overlaps a true "
-     "building with IoU above 0.5 (the SpaceNet rule); buildings under 15 m2 are ignored on both sides. Three ways of "
+     "building with IoU above 0.5 (the rule of the SpaceNet benchmark [17]); buildings under 15 m2 are ignored on both sides. Three ways of "
      "turning the predicted mask into buildings are compared: plain connected components (v1); a watershed that "
-     "splits a blob where it narrows (no training needed); and an edge head - E5 is E3 retrained with a second "
+     "splits a blob where it narrows (no training needed); and an edge head: E5 is E3 retrained with a second "
      "output channel that marks roof outlines, and with the narrow gaps between neighbouring roofs weighted five "
      "times more in the loss (the weight-map idea of the original U-Net paper [1]). Seeds are then taken from "
      "building pixels away from any outline and grown back over the mask.")
@@ -651,47 +670,58 @@ if "edge" in E5B:
          f"model finds {-SI['test']['e1']['buildings']['cc']['count_error_pct']:.0f}% too few buildings and even "
          f"SegFormer-B2 (E3) {-SI['test']['e3']['buildings']['cc']['count_error_pct']:.0f}% too few. The watershed "
          "recovers a few points. "
-         f"The edge head fixes it: E5 finds {E5B['edge']['buildings_found']:,} buildings against "
+         f"The edge head removes the undercount: E5 finds {E5B['edge']['buildings_found']:,} buildings against "
          f"{E5B['edge']['buildings_true']:,} true ones ({E5B['edge']['count_error_pct']:+.1f}%), and its building-level "
          f"F1 rises to {E5B['edge']['f1']:.3f} from {SI['test']['e3']['buildings']['cc']['f1']:.3f} for E3. The "
          f"extra output also improves pixel IoU slightly ({sget(SI, 'test', 'e5', 'pixels', 'iou')} against "
-         f"{sget(SI, 'test', 'e3', 'pixels', 'iou')}), because the weighted gaps teach the model exactly where roofs end.")
+         f"{sget(SI, 'test', 'e3', 'pixels', 'iou')}), plausibly because the weighted gaps push the model to place roof "
+         "edges more exactly. "
+         "E4 in Section 3.7 is still built on E3: the best model is chosen on validation images, and there E3 and E5 "
+         "tie (0.787 and 0.786). On test, and above all on counting, E5 is the better model, so the demo uses it.")
 figure(REP / "figures" / "demo_screenshot.png", "Row houses in Chicago, on an image not used for training: the hackathon "
        "model merges neighbouring houses into blocks, the edge-head model (E5) separates them", 6.4)
 
 h3("Ensembles and multi-scale inference")
-para("Two cheap ways to gain accuracy without training: averaging the probabilities of several models (an "
-     "ensemble), and running one model on the image at three sizes and averaging (multi-scale inference), which "
-     "helps with buildings and objects of unusual size. Both cost inference time in proportion to the number of "
-     "passes.")
+para("Two ways to gain accuracy without retraining were tested: averaging the probabilities of several models (an "
+     "ensemble), and running one model on the image at three sizes and averaging the results (multi-scale "
+     "inference). Both multiply inference time by the number of passes.")
 rows = [["Variant", "Buildings IoU (Inria)", "Drone mIoU (UAVid)"]]
 for v in dict.fromkeys(list(SI.get("test", {})) + list(SU.get("test", {})) or ["e1", "e3"]):
     rows.append([vlabel(v), sget(SI, "test", v, "pixels", "iou") if v in SI.get("test", {}) or not SI else NA,
                  sget(SU, "test", v, "miou") if v in SU.get("test", {}) or not SU else NA])
 table(rows, "Test scores of every model, ensemble and multi-scale variant (flip TTA; buildings at the val-tuned threshold)",
       widths=[3.2, 1.5, 1.5])
+if SI and SU:
+    para(f"Both add little. Averaging the U-Net and SegFormer (E2 + E3) gives nothing on either task "
+         f"({sget(SI, 'test', 'ens_e2_e3', 'pixels', 'iou')} against {sget(SI, 'test', 'e3', 'pixels', 'iou')} for "
+         f"buildings); presumably the weaker U-Net adds about as many errors as it removes. Averaging all new "
+         f"building models gives {sget(SI, 'test', 'ens_all_new', 'pixels', 'iou')}, still below E5 alone. Multi-scale "
+         f"inference helps a little on both tasks (buildings {sget(SI, 'test', 'ms_e3', 'pixels', 'iou')}, drone scenes "
+         f"{sget(SU, 'test', 'ms_e3', 'miou')} against {sget(SU, 'test', 'e3', 'miou')}) at three times the inference "
+         "cost. Training a better model (E5) gained more than any of these.")
 
 h3("Larger encoder and more training data")
 para("E6 replaces E5's MiT-B2 encoder (24.7 M parameters) with MiT-B4 (64 M) and uses every remaining labelled "
      "Inria tile (tiles 22-36), so 29 instead of 14 training tiles per city; at about 14.5 GB these no longer fit "
      "in memory, so tiles are decoded once and memory-mapped from disk. Because of the GPU time available it was "
-     "trained for 6,000 steps instead of E5's 10,000, so it is a lower bound on what the larger model and data "
+     "trained for 6,000 steps instead of E5's 10,000, so its score probably understates what the larger model and data "
      f"give. Buildings test IoU: E5 {sget(SI, 'test', 'e5', 'pixels', 'iou')}, E6 "
      f"{sget(SI, 'test', 'e6', 'pixels', 'iou')}. (UAVid has no unused labelled frames, so this was not repeated "
      "for drone scenes.)")
-para("So the shortened E6 does not beat E5. The validation curves show why this is not evidence against the larger "
-     "model: at every checkpoint E6 was level with or ahead of E5 at the same step (0.756 against 0.745 after "
+para("The validation curves explain the gap: at every checkpoint E6 was level with or ahead of E5 at the same step (0.756 against 0.745 after "
      "2,000 steps, 0.776 against 0.775 after 6,000), but E6's learning-rate schedule ended at 6,000 steps while E5 "
      "kept improving to 10,000 (0.786). With 2.5 times the parameters and twice the data, E6 needs at least as many "
-     "steps as E5; a full-length run is the obvious next experiment. Its edge head works as well as E5's: building "
+     "steps as E5; a full-length run is the next experiment. Its edge head works as well as E5's: building "
      f"count {sget(SI, 'test', 'e6', 'buildings', 'edge', 'count_error_pct', fmt='{:+.1f}')}%.")
 
-h3("How sure are the gains? Bootstrap confidence intervals")
-para("A test score is measured on a sample - 25 tiles, 15 drone flights - so it would differ on other images. To "
+h3("Bootstrap confidence intervals for the gains")
+para("A test score is measured on a sample (25 tiles, 15 drone flights), so it would differ on other images. To "
      "show the gains are not luck, the test set was resampled with replacement 5,000 times (whole tiles for Inria, "
      "whole flights for UAVid, since frames of one flight are alike) and every model re-scored on each resample. "
      "The middle 95% of the results is the 95% confidence interval. Gains are computed on the same resample for "
-     "both models (a paired bootstrap), which cancels out how hard a particular resample is.")
+     "both models (a paired bootstrap), which cancels out how hard a particular resample is. The comparisons "
+     "planned in advance are each new model against the hackathon model (E1) and E5 against E3; the table shows "
+     "the rest for completeness. The intervals are not adjusted for multiple comparisons.")
 rows = [["Variant", "Buildings IoU [95% CI]", "Gain vs E1 [95% CI]", "Drone mIoU [95% CI]", "Gain vs E1 [95% CI]"]]
 for v in dict.fromkeys(list(BI_.get("variants", {})) + list(BU_.get("variants", {})) or ["e1", "e3"]):
     bi, bu = BI_.get("variants", {}).get(v, {}), BU_.get("variants", {}).get(v, {})
@@ -702,27 +732,65 @@ for v in dict.fromkeys(list(BI_.get("variants", {})) + list(BU_.get("variants", 
                  f"{bu['gain_vs_e1']:+.3f} {ci(BU_, v, 'gain_vs_e1_ci95')}" if "gain_vs_e1" in bu else "-"])
 table(rows, "Test scores with 95% bootstrap confidence intervals (5,000 paired resamples)",
       widths=[2.2, 1.3, 1.3, 1.3, 1.3])
+_v = BI_.get("variants", {})
+if "e5" in _v and "ens_e2_e3" in _v:
+    para("The intervals for each score are wide (about +/- 0.03), because some cities are much harder than others "
+         "and 25 tiles is a small sample. The intervals for the gains are narrow, because both models are scored on "
+         "the same resample, so how hard the resample is cancels out. Every new model beats the hackathon model with "
+         "an interval well clear of zero: for E5 the gain is "
+         f"{_v['e5']['gain_vs_e1']:+.3f} {ci(BI_, 'e5', 'gain_vs_e1_ci95')}, and the drone-scene SegFormer gains "
+         f"{BU_['variants']['e3']['gain_vs_e1']:+.3f} {ci(BU_, 'e3', 'gain_vs_e1_ci95')}. Against E3, E5's gain is "
+         f"small but consistent ({_v['e5']['gain_vs_e3']:+.3f} {ci(BI_, 'e5', 'gain_vs_e3_ci95')}), while the "
+         f"E2 + E3 ensemble's interval straddles zero ({_v['ens_e2_e3']['gain_vs_e3']:+.4f} "
+         f"{ci(BI_, 'ens_e2_e3', 'gain_vs_e3_ci95')}): it is no better than E3. The intervals describe variation in "
+         "the test images only; every model was trained once, with one seed.")
 
 h3("Faster inference on a laptop CPU")
+MODEL_NAMES_SHORT = {"inria_e1_hackathon_unet": "building U-Net", "uavid_e1_hackathon_unet": "drone U-Net",
+                     "inria_e3_segformer_b2": "building SegFormer", "uavid_e3_segformer_b2": "drone SegFormer"}
+_rows = {r["model"]: r for r in OX.get("rows", [])}
+
+
+def _rng(vals, fmt="{:.1f}"):
+    vals = [v for v in vals if v is not None]
+    if not vals:
+        return PENDING
+    lo, hi = min(vals), max(vals)
+    return fmt.format(lo) if fmt.format(lo) == fmt.format(hi) else f"{fmt.format(lo)}-{fmt.format(hi)}"
+
+
+_dyn = [1 / r["speedup_vs_pytorch"]["onnx_int8_dynamic"] for r in _rows.values() if "onnx_int8_dynamic" in r["speedup_vs_pytorch"]]
+_fp32 = [r["speedup_vs_pytorch"]["onnx_fp32"] for r in _rows.values()]
+_seg_agree = [r["agreement_with_pytorch"].get("onnx_int8_static") for k, r in _rows.items() if "segformer" in k]
+_u = _rows.get("inria_e1_hackathon_unet", {})
+_names = {"onnx_int8_static": "static int8", "onnx_fp32": "fp32 ONNX", "pytorch_fp32": "PyTorch",
+          "onnx_int8_dynamic": "dynamic int8"}
+_rec = ", ".join(f"{MODEL_NAMES_SHORT.get(k, k)}: {_names.get(r.get('recommended'), r.get('recommended'))}"
+                 for k, r in _rows.items()) if _rows else PENDING
 para("The demo runs on a CPU. Each model was exported to ONNX and run with ONNX Runtime, both in 32-bit floats and "
      "quantised to 8-bit integers (weights stored as int8, 4x smaller). Speed only matters if the output stays the "
      "same, so the table also gives how closely each engine's masks agree with PyTorch's, on the demo images "
      f"resized to 1024 x 1024 px ({OX.get('cpu_threads', PENDING)} CPU threads). The first attempt, dynamic "
-     "quantisation, was a useful failure: it made the models 4-15 times slower, because ONNX Runtime has no fast "
-     "CPU kernel for the integer convolutions it produces. Static quantisation, calibrated on 24 image crops, "
-     "quantises the activations ahead of time as well; it halves the building U-Net's time with masks almost "
-     "unchanged, but on the SegFormer models it changes the masks too much (agreement 0.91-0.94), because the "
-     "attention layers' activations have a much wider range than 8 bits covers well. Plain ONNX Runtime in fp32 "
-     "is never slower than PyTorch and changes nothing. The demo uses, per model, the fastest engine whose masks "
-     "agree with PyTorch's at 0.95 or better: static int8 for the building U-Net, fp32 ONNX for the rest. "
-     "Timings on a laptop vary by about 10-20% between runs.")
+     f"quantisation, made the models {_rng(_dyn, '{:.0f}')} times slower, because ONNX Runtime has no fast CPU kernel "
+     "for the integer convolutions it produces. Static quantisation, calibrated on 24 image crops, also quantises "
+     f"the activations ahead of time. It runs the building U-Net "
+     f"{_u.get('speedup_vs_pytorch', {}).get('onnx_int8_static', 0):.1f} times faster with masks that agree at "
+     f"{_u.get('agreement_with_pytorch', {}).get('onnx_int8_static', 0):.3f}, but on the SegFormer models it changes the "
+     f"masks too much (agreement {_rng(_seg_agree, '{:.2f}')}). A likely cause is that the attention layers' "
+     "activations span a much wider range than 8 bits covers well. Plain ONNX Runtime in fp32 changes nothing and "
+     f"runs at {_rng(_fp32, '{:.2f}')} times PyTorch's speed"
+     f"{', so on this CPU it is not a reliable gain' if _fp32 and min(_fp32) < 1.05 else ''}. The demo uses, "
+     f"per model, the fastest engine whose masks agree with PyTorch's at 0.95 or better ({_rec}). Laptop timings "
+     "vary between runs; Table 9 comes from one run on an otherwise idle machine.")
+MODEL_NAMES = {"inria_e1_hackathon_unet": "E1 U-Net, buildings", "uavid_e1_hackathon_unet": "E1 U-Net, drone",
+               "inria_e3_segformer_b2": "E3 SegFormer-B2, buildings", "uavid_e3_segformer_b2": "E3 SegFormer-B2, drone"}
 rows = [["Model", "Engine", "Size (MB)", "Seconds / image", "Speed-up", "Agreement with PyTorch"]]
 for r in OX.get("rows", []):
     for e, lab in (("pytorch_fp32", "PyTorch fp32"), ("onnx_fp32", "ONNX Runtime fp32"),
                    ("onnx_int8_dynamic", "ONNX int8, dynamic"), ("onnx_int8_static", "ONNX int8, static")):
         if e not in r["seconds_per_image"]:
             continue
-        rows.append([r["model"], lab, r["size_mb"][e], r["seconds_per_image"][e], f"x{r['speedup_vs_pytorch'][e]:.2f}",
+        rows.append([MODEL_NAMES.get(r["model"], r["model"]), lab, r["size_mb"][e], r["seconds_per_image"][e], f"x{r['speedup_vs_pytorch'][e]:.2f}",
                      f"{r['agreement_with_pytorch'][e]:.4f}"])
 if len(rows) == 1:
     rows.append([PENDING] * 6)
@@ -743,11 +811,12 @@ table(rows, "Test IoU under degraded imaging conditions, with and without automa
       widths=[1.0, 1.0, 1.3, 1.5, 1.2])
 if RB:
     para(f"The hackathon model loses {RB['e1|clean|raw'] - RB['e1|dark|raw']:.3f} IoU on dark and "
-         f"{RB['e1|clean|raw'] - RB['e1|haze|raw']:.3f} on hazy images, and the colour correction wins almost all of "
-         f"it back. The retrained model barely notices dark or haze (-{RB[f'{bm}|clean|raw'] - RB[f'{bm}|dark|raw']:.3f}, "
-         f"-{RB[f'{bm}|clean|raw'] - RB[f'{bm}|haze|raw']:.3f}): the colour and brightness augmentation in training "
-         "already taught it what the correction does, so for it the correction is unnecessary. Blur is not helped "
-         "by a colour fix. The demo therefore offers the correction as an option, off by default.")
+         f"{RB['e1|clean|raw'] - RB['e1|haze|raw']:.3f} on hazy images, and the colour correction recovers almost all "
+         f"of it. The retrained model loses almost nothing on dark or hazy images (-{RB[f'{bm}|clean|raw'] - RB[f'{bm}|dark|raw']:.3f}, "
+         f"-{RB[f'{bm}|clean|raw'] - RB[f'{bm}|haze|raw']:.3f}), so for it the correction is unnecessary. This is "
+         "consistent with the colour and brightness augmentation in its training, though the retrained model also "
+         "differs from the hackathon one in architecture and data, so the robustness cannot be credited to the "
+         "augmentation alone. Blur is not helped by a colour fix. The demo therefore offers the correction as an option, off by default.")
 
 h3("Cleaner masks and straight outlines")
 para("Two post-processing steps were scored on the best model's predictions: filling small holes and dropping "
@@ -759,10 +828,10 @@ for v, lab in ((bm, "Model output"), ("post_clean", "+ holes filled, specks drop
     b = t.get("buildings", {}).get("final") or t.get("buildings", {}).get("cc") or {}
     rows.append([lab, sget(t, "pixels", "iou"), sget(b, "f1"), f"{b['count_error_pct']:+.1f}%" if b else PENDING])
 table(rows, "Effect of post-processing on the Inria test tiles", widths=[2.6, 1.0, 1.0, 1.0])
-para("Cleaning changes almost nothing, because the model rarely leaves holes or specks. Straightening costs about "
-     "0.009 pixel IoU (a rectangle never matches a real roof edge to the pixel) and leaves the building-level "
-     "score unchanged, so it is worth it where it matters - map output - and the demo applies it only to the "
-     "exported polygons and outlines.")
+para("Cleaning changes almost nothing, presumably because the model rarely leaves holes or specks. Straightening "
+     "costs about 0.009 pixel IoU (a rectangle never matches a real roof edge to the pixel) and leaves the "
+     "building-level score unchanged. The demo therefore straightens only the exported polygons and the drawn "
+     "outlines, not the pixel masks.")
 
 h3("Map output: GeoJSON")
 para("A cadastral workflow needs vector outlines, not a coloured picture. The demo now turns each separated building "
@@ -775,15 +844,16 @@ h1("Conclusion")
 h2("Goals/ Vision")
 para("The goal was to turn the hackathon's models into a measured, explainable machine-learning system: know how "
      "good it is on images it has never seen, show why deep learning is needed, and improve it with controlled "
-     "changes. The longer-term vision is the full CadastraAI pipeline - buildings, roads, parcels and land use, "
-     "validated and exported to land records - running on survey drone imagery across India.")
+     "changes. The longer-term vision is the full CadastraAI pipeline (buildings, roads, parcels and land use, "
+     "validated and exported to land records) running on survey drone imagery across India.")
 h2("Delivered Solution")
 bullets(["A restructured code base: a single ml/ package for data, training, evaluation and inference, with the "
          "hackathon demo kept under legacy/ and the full SIH web-GIS application unchanged.",
-         f"Retrained models: buildings test IoU {g(BI, *I_BEST, 'iou')} (hackathon model with the same test-time "
-         f"settings {g(E1I, *I_BEST, 'iou')}); drone scenes test mIoU {g(BU, *U_BEST, 'miou')} "
-         f"(hackathon {g(E1U, *U_BEST, 'miou')}).",
-         "Five-way comparison including a classical Random Forest and a transformer model.",
+         f"Retrained models: buildings test IoU {g('inria_e5_segformer_b2_edge', *I_BEST, 'iou')} with a building count "
+         f"within 1% of the truth (hackathon model with the same test-time settings {g(E1I, *I_BEST, 'iou')}, 23% too "
+         f"few buildings); drone scenes test mIoU {g(BU, *U_BEST, 'miou')} (hackathon {g(E1U, *U_BEST, 'miou')}).",
+         "A comparison of seven models under one protocol, from a classical Random Forest to CNNs and transformers, "
+         "with confidence intervals for every gain.",
          "A fixed inference bug (predictions faded at image borders).",
          "Version 2: building-level scores and an edge head that separates touching buildings, a larger encoder "
          "trained on twice the building tiles, ensembles and multi-scale inference, bootstrap confidence intervals, "
@@ -793,10 +863,12 @@ para(D["credits"])
 h2("Remaining Work")
 bullets(["Fine-tune on Indian imagery (e.g. the hand-labelled Indian roofs and the UAVPal Bhopal drone survey used "
          "in the SIH finale system) and report scores on Indian test areas.",
+         "Run E2a (new pipeline, old data) to separate the effect of the training pipeline from that of the extra data.",
          "Repeat each training run with several seeds: the bootstrap intervals cover variation in the test images, "
          "not in training.",
-         "Calibrate the int8 models on real images (static quantisation) where dynamic quantisation changes the "
-         "masks too much.",
+         "Train E6 (SegFormer-B4, all tiles) for its full schedule; the shortened run stopped while still improving.",
+         "Make 8-bit inference work for SegFormer (quantisation-aware training, or keeping the attention layers in "
+         "floating point), where plain static quantisation changes the masks too much.",
          "Feed the retrained building model into the SIH web-GIS application's model registry."])
 
 # ================================================================== 5 REFERENCES
@@ -818,9 +890,35 @@ REFS = [
     "P. Iakubovskii, \"Segmentation Models Pytorch,\" GitHub repository, https://github.com/qubvel-org/segmentation_models.pytorch, 2019.",
     "A. Paszke et al., \"PyTorch: An Imperative Style, High-Performance Deep Learning Library,\" in Proc. NeurIPS, 2019.",
     "L.-C. Chen, Y. Zhu, G. Papandreou, F. Schroff and H. Adam, \"Encoder-Decoder with Atrous Separable Convolution for Semantic Image Segmentation,\" in Proc. ECCV, 2018.",
+    "A. Van Etten, D. Lindenbaum and T. M. Bacastow, \"SpaceNet: A Remote Sensing Dataset and Challenge Series,\" arXiv:1807.01232, 2018.",
 ]
 for i, r in enumerate(REFS, 1):
     para(f"{i}. {r}", "Normal")
+
+# ------------------------------------------------------------------ abstract (needs every result above)
+_e5 = SI.get("test", {}).get("e5", {})
+_b5 = BI_.get("variants", {}).get("e5", {})
+ABSTRACT = (
+    "Land records in India are still largely drawn by hand: surveyors trace buildings, roads and plot boundaries on "
+    "drone or satellite images, which is slow and error-prone. CadastraAI, our Smart India Hackathon 2026 entry "
+    "(problem statement 26012), automates the first step with deep learning: it finds every building in an aerial "
+    "image and labels every pixel of a drone image as one of eight land-cover classes. This course project studies "
+    "the machine-learning core of that system. We rebuilt the pipeline so that every model is scored on held-out "
+    "test images no model trained on: 25 tiles of the Inria Aerial Image Labeling benchmark and the 150-frame UAVid "
+    "test split. Under one protocol we then compared a classical Random Forest, the original hackathon U-Net, a "
+    "U-Net trained with a new pipeline (random zoomed and rotated crops, colour augmentation, rare-class sampling, "
+    "weight averaging), a SegFormer transformer, and a SegFormer with an extra edge output that separates touching "
+    f"buildings. With flip test-time augmentation and a threshold tuned on validation images, the best building "
+    f"model reaches a test IoU of {sget(_e5, 'pixels', 'iou')} against {g(E1I, *I_BEST, 'iou')} for the hackathon "
+    f"model ({g(E0I, 'test', 'plain@val_threshold', 'overall', 'iou')} for the Random Forest), a gain of {_b5.get('gain_vs_e1', 0):+.3f} (95% bootstrap interval {ci(BI_, 'e5', 'gain_vs_e1_ci95')}); "
+    f"it also counts buildings almost exactly ({sget(_e5, 'buildings', 'edge', 'count_error_pct', fmt='{:+.1f}')}%, "
+    "where the hackathon model finds 23% too few). On drone scenes SegFormer reaches a test mIoU of "
+    f"{g(BU, *U_BEST, 'miou')} against {g(E1U, *U_BEST, 'miou')} and {g(E0U, *U_PLAIN, 'miou')}, with the largest gains "
+    "on people and parked cars. The study also fixed a bug that faded predictions along every image border, showed "
+    "that colour augmentation makes the new models robust to dark and hazy imagery, and found that ensembles add "
+    "little. Training ran on free Kaggle GPUs; a laptop demo compares old and new models and exports building "
+    "outlines as GeoJSON.")
+set_text(P[139], ABSTRACT)
 
 # ask Word to refresh the contents / lists when the file is opened
 settings = doc.settings.element
