@@ -14,5 +14,5 @@
   "mentor": "Dr. Mala Saraswat, Associate Professor",
   "date": "Dec 2026",
   "period": "August 2026 to December 2026",
-  "credits": "[Who did which part: e.g. the finale SIH models (roof Mask R-CNN stack, SegFormer land cover, parcel boundaries) were trained by STUDENT 1; the hackathon Inria and UAVid U-Nets by ...; this study's retraining, evaluation and demo by ...]"
+  "credits": "Contributions. Manan Garg designed and carried out the study: the data pipeline, the model training on Kaggle, the evaluation, the version 2 improvements, the demo and the report; he also trained the SIH finale models. Panav Gupta tested the demo and recorded its results, checked the report's numbers and references, prepared the presentation, and collected and ran the Indian sample images."
 }
