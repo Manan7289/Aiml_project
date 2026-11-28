@@ -75,6 +75,9 @@ def results_for(task, path):
 
 MODELS = find_models()
 _cache = {}
+_bench = ROOT / "results" / "onnx_benchmark.json"
+ENGINES = {r["model"]: r.get("recommended", "onnx_fp32")
+           for r in (json.loads(_bench.read_text())["rows"] if _bench.exists() else [])}
 _best_file = ROOT / "results" / "best_models.json"
 BEST = json.loads(_best_file.read_text()) if _best_file.exists() else {}
 
@@ -106,11 +109,14 @@ def get(task, name, engine):
     if (task, name, engine) not in _cache:
         path, key = MODELS[task][name]
         model, info = load_model(path, "cpu")
-        int8 = ONNX / f"{key}.int8.onnx"
         used = "pytorch"
-        if engine == "onnx" and int8.exists():
-            from ml.export_onnx import OnnxModel
-            model, used = OnnxModel(int8), "onnx"
+        if engine == "onnx":  # the engine ml/export_onnx.py measured fastest without changing the masks
+            rec = ENGINES.get(key, "onnx_fp32")
+            f = ONNX / {"onnx_fp32": f"{key}.onnx", "onnx_int8_static": f"{key}.int8.onnx",
+                        "onnx_int8_dynamic": f"{key}.int8dyn.onnx"}.get(rec, f"{key}.onnx")
+            if rec != "pytorch_fp32" and f.exists():
+                from ml.export_onnx import OnnxModel
+                model, used = OnnxModel(f), {"onnx_fp32": "ONNX fp32", "onnx_int8_static": "ONNX int8"}.get(rec, rec)
         # the threshold tuned on the validation set (0.5 if none was recorded)
         thr = results_for(task, path).get("val", {}).get("best_threshold_plain", 0.5)
         _cache[(task, name, engine)] = (model, info, thr, used)
@@ -194,7 +200,7 @@ def render(r, view="Result", polys=None):
 
 
 def summary(r):
-    eng = f"{r['secs']:.1f} s on CPU, {'ONNX int8' if r['engine'] == 'onnx' else 'PyTorch'}{' + TTA' if r['tta'] else ''}"
+    eng = f"{r['secs']:.1f} s on CPU, {'PyTorch' if r['engine'] == 'pytorch' else r['engine']}{' + TTA' if r['tta'] else ''}"
     if r["task"] == "inria":
         roof = r["lab"] > 0
         return (f"### {int(r['lab'].max())} buildings\n"
@@ -321,7 +327,7 @@ CSS = """
 samples = sorted((ROOT / "demo" / "samples").glob("*.jpg"))
 s_inria = [str(p) for p in samples if p.name.startswith("inria")]
 s_uavid = [str(p) for p in samples if p.name.startswith("uavid")]
-fast_ok = any(ONNX.glob("*.int8.onnx"))
+fast_ok = any(ONNX.glob("*.onnx"))
 
 with gr.Blocks(title="CadastraAI demo") as app:
     gr.Markdown("# CadastraAI\nBuilding footprints and land cover from aerial and drone imagery, for cadastral "
@@ -349,7 +355,7 @@ with gr.Blocks(title="CadastraAI demo") as app:
                     b_straight = gr.Checkbox(True, label="Straighten outlines (map-style polygons)")
                     b_colour = gr.Checkbox(False, label="Auto colour correction (dark or hazy imagery)")
                     b_tta = gr.Checkbox(False, label="Test-time augmentation (about 4x slower, slightly more accurate)")
-                    b_fast = gr.Checkbox(False, label="Fast CPU engine (ONNX Runtime, int8)", interactive=fast_ok,
+                    b_fast = gr.Checkbox(False, label="Fast CPU engine (ONNX Runtime; int8 where it keeps the masks)", interactive=fast_ok,
                                          info=None if fast_ok else "Run python -m ml.export_onnx first")
                 b_btn = gr.Button("Find buildings", variant="primary", size="lg")
             with gr.Column(scale=7):
@@ -380,7 +386,7 @@ with gr.Blocks(title="CadastraAI demo") as app:
                 with gr.Accordion("Settings", open=False):
                     u_colour = gr.Checkbox(False, label="Auto colour correction (dark or hazy imagery)")
                     u_tta = gr.Checkbox(False, label="Test-time augmentation (about 2x slower)")
-                    u_fast = gr.Checkbox(False, label="Fast CPU engine (ONNX Runtime, int8)", interactive=fast_ok)
+                    u_fast = gr.Checkbox(False, label="Fast CPU engine (ONNX Runtime; int8 where it keeps the masks)", interactive=fast_ok)
                 u_btn = gr.Button("Map the scene", variant="primary", size="lg")
             with gr.Column(scale=7):
                 u_view = gr.Radio(["Result", "Confidence"], value="Result", label="Show", container=False)

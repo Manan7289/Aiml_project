@@ -63,8 +63,8 @@ EXPERIMENTS = {
     "uavid_e3_segformer_b2": {**UAVID_BASE, **SEGFORMER},
     "inria_e5_segformer_b2_edge": {**INRIA_BASE, **SEGFORMER, **EDGE},
     "inria_e6_segformer_b4_edge_alldata": {**INRIA_BASE, **SEGFORMER_B4, **EDGE, "train_split": "train_all",
-                                            "mmap": True, "max_minutes": 660},
-    "uavid_e6_segformer_b4": {**UAVID_BASE, **SEGFORMER_B4, "max_minutes": 660},
+                                            "mmap": True, "max_minutes": 600},
+    "uavid_e6_segformer_b4": {**UAVID_BASE, **SEGFORMER_B4, "max_minutes": 600},
 }
 
 # the hackathon checkpoints (E1). The colour-biased one is, judging by its name and the

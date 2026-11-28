@@ -658,10 +658,17 @@ h3("5. Faster inference on a laptop CPU")
 para("The demo runs on a CPU. Each model was exported to ONNX and run with ONNX Runtime, both in 32-bit floats and "
      "quantised to 8-bit integers (weights stored as int8, 4x smaller). Speed only matters if the output stays the "
      "same, so the table also gives how closely each engine's masks agree with PyTorch's, on the demo images "
-     f"resized to 1024 x 1024 px ({OX.get('cpu_threads', PENDING)} CPU threads).")
+     f"resized to 1024 x 1024 px ({OX.get('cpu_threads', PENDING)} CPU threads). The first attempt, dynamic "
+     "quantisation, was a useful failure: it made the models 4-15 times slower, because ONNX Runtime has no fast "
+     "CPU kernel for the integer convolutions it produces. Static quantisation, calibrated on 24 image crops, "
+     "quantises the activations ahead of time as well and runs about twice as fast as PyTorch. The demo uses, "
+     "per model, the fastest engine whose masks agree with PyTorch's at 0.95 or better.")
 rows = [["Model", "Engine", "Size (MB)", "Seconds / image", "Speed-up", "Agreement with PyTorch"]]
 for r in OX.get("rows", []):
-    for e, lab in (("pytorch_fp32", "PyTorch fp32"), ("onnx_fp32", "ONNX Runtime fp32"), ("onnx_int8", "ONNX Runtime int8")):
+    for e, lab in (("pytorch_fp32", "PyTorch fp32"), ("onnx_fp32", "ONNX Runtime fp32"),
+                   ("onnx_int8_dynamic", "ONNX int8, dynamic"), ("onnx_int8_static", "ONNX int8, static")):
+        if e not in r["seconds_per_image"]:
+            continue
         rows.append([r["model"], lab, r["size_mb"][e], r["seconds_per_image"][e], f"x{r['speedup_vs_pytorch'][e]:.2f}",
                      f"{r['agreement_with_pytorch'][e]:.4f}"])
 if len(rows) == 1:
