@@ -23,7 +23,8 @@ NEW = ROOT / "models" / "new"
 
 # fixed categorical order (validated palette: CVD-safe; values are printed on every bar
 # because three slots are under 3:1 contrast on white)
-COLOURS = {"E0": "#2a78d6", "E1": "#eb6834", "E2": "#1baf7a", "E3": "#eda100", "E4": "#e87ba4"}
+COLOURS = {"E0": "#2a78d6", "E1": "#eb6834", "E2": "#1baf7a", "E3": "#eda100", "E4": "#e87ba4",
+           "E5": "#008300", "E6": "#6250d6"}
 INK, INK2, GRID = "#0b0b0b", "#52514e", "#e6e5e1"
 plt.rcParams.update({"font.size": 10, "axes.edgecolor": GRID, "axes.labelcolor": INK2, "xtick.color": INK2,
                      "ytick.color": INK2, "axes.spines.top": False, "axes.spines.right": False,
@@ -36,6 +37,9 @@ LABELS = {
     "e2a_unet_r34_samedata": ("E2a", "New pipeline, old data"),
     "e2_unet_r34": ("E2", "U-Net R34, new pipeline"),
     "e3_segformer_b2": ("E3", "SegFormer-B2, new pipeline"),
+    "e5_segformer_b2_edge": ("E5", "SegFormer-B2 + edge head"),
+    "e6_segformer_b4_edge_alldata": ("E6", "SegFormer-B4 + edge head, all tiles"),
+    "e6_segformer_b4": ("E6", "SegFormer-B4, longer training"),
 }
 
 
@@ -110,11 +114,12 @@ def main():
                 md.append(f"| {code} | {label} | {pm} | {p['iou']:.4f} | {p['precision']:.4f} | {p['recall']:.4f} | {p['f1']:.4f} | {b['iou']:.4f} |")
             else:
                 md.append(f"| {code} | {label} | {pm} | {p['miou']:.4f} | {p['pixel_accuracy']:.4f} | {b['miou']:.4f} |")
-        deep = [x for x in rows if x[0] in ("E2", "E3", "E2a")]
+        deep = [x for x in rows if x[0] in ("E2", "E3", "E2a", "E5", "E6")]
         if deep:
-            bcode, blabel, br, _, bb, bkey = max(deep, key=lambda x: metric(task, x[4]))
+            # chosen on VALIDATION (best val score during training), never on test
+            bcode, blabel, br, _, bb, bkey = max(deep, key=lambda x: (rs[x[5]]["history"] or {}).get("best_val", -1))
             best[task] = bkey
-            md.append(f"\n**E4 = {bcode} + TTA{' + tuned threshold' if task == 'inria' else ''}: {mname} {metric(task, bb):.4f}.**")
+            md.append(f"\n**E4 = {bcode} (best validation score) + TTA{' + tuned threshold' if task == 'inria' else ''}: {mname} {metric(task, bb):.4f}.**")
             e1 = next((x for x in rows if x[0] == "E1"), None)
             if e1:  # like for like: plain vs plain, and TTA (+ threshold) vs TTA (+ threshold)
                 bp = next(x for x in rows if x[5] == bkey)[3]
@@ -124,7 +129,7 @@ def main():
                           f"(change {metric(task, bb) - metric(task, e1[4]):+.4f}).\n")
 
         # headline bar chart (main experiments only)
-        main_rows = [x for x in rows if x[0] in ("E0", "E1", "E2", "E3")]
+        main_rows = [x for x in rows if x[0] in ("E0", "E1", "E2", "E3", "E5", "E6")]
         labels = [f"{x[0]}\n{x[1]}" for x in main_rows]
         vals = [metric(task, x[3]) for x in main_rows]
         cols = [COLOURS[x[0]] for x in main_rows]
@@ -132,7 +137,7 @@ def main():
             labels.append("E4\nbest + TTA")
             vals.append(metric(task, headline(task, rs[best[task]]["results"], "best")))
             cols.append(COLOURS["E4"])
-        fig, ax = plt.subplots(figsize=(7.5, 3.6))
+        fig, ax = plt.subplots(figsize=(max(7.5, 1.25 * len(vals)), 3.6))
         bar(ax, labels, vals, cols, f"Test {mname} by experiment ({task})", f"test {mname}")
         fig.tight_layout()
         fig.savefig(FIG / f"{task}_1_test_score.png")

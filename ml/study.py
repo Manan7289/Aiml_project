@@ -26,6 +26,7 @@ from .evaluate import MIN_BUILDING_M2, _r
 from .infer import labels_from_probs, predict_probs
 from .metrics import BinaryStats, ConfusionMatrix
 from .models import count_params, load_model
+from .preprocess import CONDITIONS, auto_levels, degrade
 
 MS_SCALES = (0.75, 1.0, 1.25)
 NEW = ("e2", "e3", "e5", "e6")
@@ -39,9 +40,8 @@ def plan_variants(models, val_metric):
     new = [k for k in NEW if k in models]
     if len(new) > 2:
         v["ens_all_new"] = (new, (1.0,))
-    cands = [k for k in new if val_metric.get(k) is not None]
-    if cands:
-        best = max(cands, key=lambda k: val_metric[k])
+    best = best_single(val_metric)
+    if best:
         v[f"ms_{best}"] = ([best], MS_SCALES)
     return v
 
@@ -63,6 +63,32 @@ def predict_all(models, variants, img, nc, tta, device):
             if (m, scales) not in cache:
                 cache[(m, scales)] = predict_probs(models[m][0], img, nc, tta=tta, device=device, scales=scales)
     return {v: combine({m: cache[(m, scales)] for m in members}, members) for v, (members, scales) in variants.items()}
+
+
+def best_single(val_metric):
+    cands = [k for k in NEW if val_metric.get(k) is not None]
+    return max(cands, key=lambda k: val_metric[k]) if cands else None
+
+
+def mask_stats(binary, m):
+    """BinaryStats of a finished 0/1 mask (scored at 0.5)."""
+    st = BinaryStats()
+    st.update(torch.from_numpy(binary.astype(np.float32)), torch.from_numpy(m))
+    return st
+
+
+def post_variants(p, thr, min_px):
+    """Post-processed label maps of the best model's prediction p (C,H,W):
+    post_clean    holes filled and specks dropped before splitting into buildings
+    post_regular  post_clean, then every outline simplified / snapped to a rectangle"""
+    from .postprocess import clean_mask, rasterise, regularise
+    meth = "edge" if p.shape[0] > 1 else "cc"
+    keep = clean_mask(p[0] >= thr)
+    pc = p.copy()
+    pc[0] = np.where(keep, np.maximum(p[0], thr), 0.0)
+    lab_clean = instances.split(meth, pc, thr, min_px)
+    lab_reg = rasterise(regularise(lab_clean), lab_clean.shape)
+    return {"post_clean": lab_clean, "post_regular": lab_reg}
 
 
 def run(task, model_paths, root, out_json, device=None, log=print):
@@ -97,13 +123,19 @@ def run(task, model_paths, root, out_json, device=None, log=print):
         names = tasks.split_names(task, "test")
         tasks.download(task, "test", names, root)
         min_px = int(round(MIN_BUILDING_M2 / 0.3 ** 2))
-        total = {v: BinaryStats() for v in variants}
-        objs = {v: {} for v in variants}
-        per_image = {v: [] for v in variants}
+        best = best_single(val_metric)
+        post = ("post_clean", "post_regular") if best else ()
+        total = {v: BinaryStats() for v in list(variants) + list(post)}
+        objs = {v: {} for v in total}
+        per_image = {v: [] for v in total}
+        # robustness: plain inference (no TTA, threshold 0.5) on degraded copies, with and without auto-levels
+        rob_models = [k for k in ("e1", best) if k in models]
+        rob = {(k, c, a): BinaryStats() for k in rob_models for c in CONDITIONS for a in (False, True)}
         for i, n in enumerate(names):
             img, m = tasks.load(task, "test", n, root)
             gt = instances.components(m == 1, min_px)
-            for v, p in predict_all(models, variants, img, nc, tta, device).items():
+            preds = predict_all(models, variants, img, nc, tta, device)
+            for v, p in preds.items():
                 st = BinaryStats()
                 st.update(torch.from_numpy(p[0]), torch.from_numpy(m))
                 total[v].merge(st)
@@ -113,10 +145,27 @@ def run(task, model_paths, root, out_json, device=None, log=print):
                     o = objs[v].setdefault(meth, instances.ObjectStats())
                     row[meth] = o.update(gt, instances.split(meth, p, thr[v], min_px))
                 per_image[v].append(row)
+            if best:
+                for v, lab in post_variants(preds[best], thr[best], min_px).items():
+                    st = mask_stats(lab > 0, m)
+                    total[v].merge(st)
+                    tp, fp, fn, _ = st.counts(0.5)
+                    o = objs[v].setdefault("final", instances.ObjectStats())
+                    per_image[v].append({"name": n, "pixels": [tp, fp, fn], "final": o.update(gt, lab)})
+            for k in rob_models:
+                for c in CONDITIONS:
+                    x = degrade(img, c)
+                    for a in (False, True):
+                        p = predict_probs(models[k][0], auto_levels(x) if a else x, nc, device=device)
+                        rob[(k, c, a)].update(torch.from_numpy(p[0]), torch.from_numpy(m))
             log(f"  test {i + 1}/{len(names)}  {(time.time() - t0) / 60:.1f} min")
-        res["test"] = {v: {"pixels": _r(total[v].scores(thr[v])),
+        res["test"] = {v: {"pixels": _r(total[v].scores(thr[v] if v in thr else 0.5)),
                            "buildings": {k: o.scores() for k, o in objs[v].items()},
-                           "per_image": per_image[v]} for v in variants}
+                           "per_image": per_image[v]} for v in total}
+        res["post_of"] = best
+        res["robustness"] = {"threshold": 0.5, "tta": False, "conditions": list(CONDITIONS),
+                             "iou": {f"{k}|{c}|{'auto_levels' if a else 'raw'}": round(s.scores(0.5)["iou"], 4)
+                                     for (k, c, a), s in rob.items()}}
     else:
         names = tasks.split_names(task, "test")
         tasks.download(task, "test", names, root)

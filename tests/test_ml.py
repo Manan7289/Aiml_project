@@ -269,3 +269,38 @@ def test_bootstrap_ci_contains_point_and_detects_clear_gain():
     e3 = b["variants"]["e3"]
     assert e3["ci95"][0] <= e3["score"] <= e3["ci95"][1]
     assert e3["gain_vs_e1_ci95"][0] > 0 and e3["p_no_gain_vs_e1"] == 0
+
+
+def test_clean_mask_fills_holes_and_drops_specks():
+    from ml.postprocess import clean_mask
+    m = np.zeros((100, 100), bool)
+    m[20:60, 20:60] = True
+    m[38:42, 38:42] = False  # 16 px hole = 1.4 m2 at 0.3 m/px
+    m[90, 90] = True  # speck
+    c = clean_mask(m)
+    assert c[40, 40] and not c[90, 90] and c[20, 20]
+
+
+def test_regularise_snaps_a_wobbly_rectangle():
+    from ml.postprocess import rasterise, regularise
+    lab = np.zeros((80, 80), np.int32)
+    lab[20:60, 10:70] = 1
+    lab[20, 30:33] = 0  # pixel wobble on one wall
+    polys = regularise(lab)
+    p = polys[1]
+    assert len(p.exterior.coords) == 5  # a rectangle
+    back = rasterise(polys, lab.shape)
+    inter = ((back > 0) & (lab > 0)).sum() / ((back > 0) | (lab > 0)).sum()
+    assert inter > 0.95
+
+
+def test_preprocess_auto_levels_undoes_haze():
+    from ml.preprocess import auto_levels, degrade
+    rng = np.random.default_rng(0)
+    img = rng.integers(0, 256, (64, 64, 3), dtype=np.uint8)
+    hazy = degrade(img, "haze")
+    assert hazy.std() < img.std() * 0.7
+    fixed = auto_levels(hazy)
+    assert fixed.std() > hazy.std() * 1.4
+    for c in ("clean", "dark", "blur"):
+        assert degrade(img, c).shape == img.shape
