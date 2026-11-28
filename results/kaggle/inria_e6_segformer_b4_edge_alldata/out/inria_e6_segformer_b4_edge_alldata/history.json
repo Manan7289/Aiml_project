@@ -1,0 +1,49 @@
+{
+  "experiment": "inria_e6_segformer_b4_edge_alldata",
+  "best_val": 0.7759668003988479,
+  "done": true,
+  "history": [
+    {
+      "iter": 1000,
+      "train_loss": 1.46772,
+      "val_metric": 0.72249,
+      "lr": 0.00019444444970052839,
+      "minutes": 15.8
+    },
+    {
+      "iter": 2000,
+      "train_loss": 1.01787,
+      "val_metric": 0.75629,
+      "lr": 0.00016272549038401463,
+      "minutes": 28.1
+    },
+    {
+      "iter": 3000,
+      "train_loss": 0.96405,
+      "val_metric": 0.76477,
+      "lr": 0.00011208448313422748,
+      "minutes": 40.3
+    },
+    {
+      "iter": 4000,
+      "train_loss": 0.92751,
+      "val_metric": 0.77132,
+      "lr": 5.8045509827361755e-05,
+      "minutes": 52.5
+    },
+    {
+      "iter": 5000,
+      "train_loss": 0.9068,
+      "val_metric": 0.77493,
+      "lr": 1.717430427639987e-05,
+      "minutes": 64.8
+    },
+    {
+      "iter": 6000,
+      "train_loss": 0.89292,
+      "val_metric": 0.77597,
+      "lr": 2.0000000000000003e-06,
+      "minutes": 77.0
+    }
+  ]
+}

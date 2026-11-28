@@ -679,6 +679,12 @@ para("E6 replaces E5's MiT-B2 encoder (24.7 M parameters) with MiT-B4 (64 M) and
      f"give. Buildings test IoU: E5 {sget(SI, 'test', 'e5', 'pixels', 'iou')}, E6 "
      f"{sget(SI, 'test', 'e6', 'pixels', 'iou')}. (UAVid has no unused labelled frames, so this was not repeated "
      "for drone scenes.)")
+para("So the shortened E6 does not beat E5. The validation curves show why this is not evidence against the larger "
+     "model: at every checkpoint E6 was level with or ahead of E5 at the same step (0.756 against 0.745 after "
+     "2,000 steps, 0.776 against 0.775 after 6,000), but E6's learning-rate schedule ended at 6,000 steps while E5 "
+     "kept improving to 10,000 (0.786). With 2.5 times the parameters and twice the data, E6 needs at least as many "
+     "steps as E5; a full-length run is the obvious next experiment. Its edge head works as well as E5's: building "
+     f"count {sget(SI, 'test', 'e6', 'buildings', 'edge', 'count_error_pct', fmt='{:+.1f}')}%.")
 
 h3("How sure are the gains? Bootstrap confidence intervals")
 para("A test score is measured on a sample - 25 tiles, 15 drone flights - so it would differ on other images. To "

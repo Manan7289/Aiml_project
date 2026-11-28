@@ -1,0 +1,116 @@
+[{"stream_name":"stdout","time":12.536128025,"data":"11:29:37 torch 2.11.0+cu130 cuda True Tesla T4\n"}
+,{"stream_name":"stdout","time":13.112084855,"data":"11:29:38 [inria_e6_segformer_b4_edge_alldata] loading data\n"}
+,{"stream_name":"stderr","time":14.413662217,"data":"\rFetching 290 files:   0%|          | 0/290 [00:00\u003c?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stderr","time":70.904108745,"data":"\rFetching 290 files:   0%|          | 1/290 [00:00\u003c03:37,  1.33it/s]\rFetching 290 files:   2%|▏         | 7/290 [00:00\u003c00:26, 10.59it/s]\rFetching 290 files:   4%|▍         | 11/290 [00:01\u003c00:23, 12.12it/s]\rFetching 290 files:   6%|▌         | 16/290 [00:01\u003c00:18, 15.01it/s]\rFetching 290 files:   7%|▋         | 19/290 [00:01\u003c00:15, 17.16it/s]\rFetching 290 files:   8%|▊         | 24/290 [00:01\u003c00:14, 18.96it/s]\rFetching 290 files:   9%|▉         | 27/290 [00:01\u003c00:13, 19.86it/s]\rFetching 290 files:  11%|█         | 32/290 [00:02\u003c00:11, 22.31it/s]\rFetching 290 files:  12%|█▏        | 35/290 [00:02\u003c00:12, 21.01it/s]\rFetching 290 files:  13%|█▎        | 39/290 [00:02\u003c00:10, 24.23it/s]\rFetching 290 files:  14%|█▍        | 42/290 [00:02\u003c00:11, 21.63it/s]\rFetching 290 files:  16%|█▌        | 46/290 [00:02\u003c00:10, 22.79it/s]\rFetching 290 files:  17%|█▋        | 49/290 [00:02\u003c00:10, 22.70it/s]\rFetching 290 files:  18%|█▊        | 53/290 [00:02\u003c00:09, 23.91it/s]\rFetching 290 files:  19%|█▉        | 56/290 [00:03\u003c00:10, 22.49it/s]\rFetching 290 files:  20%|██        | 59/290 [00:03\u003c00:09, 23.58it/s]\rFetching 290 files:  21%|██▏       | 62/290 [00:03\u003c00:09, 24.63it/s]\rFetching 290 files:  22%|██▏       | 65/290 [00:03\u003c00:09, 24.56it/s]\rFetching 290 files:  24%|██▍       | 69/290 [00:03\u003c00:09, 24.33it/s]\rFetching 290 files:  25%|██▍       | 72/290 [00:03\u003c00:08, 24.86it/s]\rFetching 290 files:  27%|██▋       | 77/290 [00:03\u003c00:07, 27.40it/s]\rFetching 290 files:  28%|██▊       | 80/290 [00:04\u003c00:08, 24.14it/s]\rFetching 290 files:  29%|██▉       | 85/290 [00:04\u003c00:07, 27.95it/s]\rFetching 290 files:  30%|███       | 88/290 [00:04\u003c00:08, 23.69it/s]\rFetching 290 files:  32%|███▏      | 92/290 [00:04\u003c00:07, 27.20it/s]\rFetching 290 files:  33%|███▎      | 95/290 [00:04\u003c00:08, 23.42it/s]\rFetching 290 files:  34%|███▍      | 100/290 [00:04\u003c00:06, 29.15it/s]\rFetching 290 files:  36%|███▌      | 104/290 [00:04\u003c00:07, 25.47it/s]\rFetching 290 files:  37%|███▋      | 108/290 [00:05\u003c00:06, 28.29it/s]\rFetching 290 files:  39%|███▊      | 112/290 [00:05\u003c00:06, 25.96it/s]\rFetching 290 files:  40%|████      | 117/290 [00:05\u003c00:06, 26.78it/s]\rFetching 290 files:  41%|████▏     | 120/290 [00:05\u003c00:06, 27.02it/s]\rFetching 290 files:  42%|████▏     | 123/290 [00:05\u003c00:06, 24.44it/s]\rFetching 290 files:  44%|████▍     | 128/290 [00:05\u003c00:05, 27.48it/s]\rFetching 290 files:  45%|████▌     | 131/290 [00:05\u003c00:06, 24.47it/s]\rFetching 290 files:  47%|████▋     | 135/290 [00:06\u003c00:05, 27.52it/s]\rFetching 290 files:  48%|████▊     | 138/290 [00:06\u003c00:07, 20.58it/s]\rFetching 290 files:  50%|████▉     | 144/290 [00:06\u003c00:05, 27.73it/s]\rFetching 290 files:  51%|█████     | 148/290 [00:07\u003c00:17,  8.07it/s]\rFetching 290 files:  52%|█████▏    | 151/290 [00:09\u003c00:31,  4.40it/s]\rFetching 290 files:  55%|█████▍    | 159/290 [00:10\u003c00:24,  5.34it/s]\rFetching 290 files:  56%|█████▌    | 161/290 [00:10\u003c00:22,  5.74it/s]\rFetching 290 files:  57%|█████▋    | 164/290 [00:12\u003c00:29,  4.31it/s]\rFetching 290 files:  58%|█████▊    | 169/290 [00:12\u003c00:19,  6.36it/s]\rFetching 290 files:  59%|█████▉    | 171/290 [00:12\u003c00:17,  6.83it/s]\rFetching 290 files:  60%|█████▉    | 173/290 [00:17\u003c01:07,  1.73it/s]\rFetching 290 files:  62%|██████▏   | 179/290 [00:17\u003c00:36,  3.08it/s]\rFetching 290 files:  63%|██████▎   | 182/290 [00:20\u003c00:58,  1.85it/s]\rFetching 290 files:  65%|██████▍   | 188/290 [00:24\u003c00:59,  1.72it/s]\rFetching 290 files:  68%|██████▊   | 196/290 [00:27\u003c00:42,  2.19it/s]\rFetching 290 files:  70%|███████   | 204/290 [00:29\u003c00:35,  2.41it/s]\rFetching 290 files:  73%|███████▎  | 212/290 [00:32\u003c00:30,  2.59it/s]\rFetching 290 files:  76%|███████▌  | 219/290 [00:35\u003c00:26,  2.64it/s]\rFetching 290 files:  78%|███████▊  | 227/290 [00:37\u003c00:22,  2.75it/s]\rFetching 290 files:  81%|████████  | 235/290 [00:39\u003c00:18,  3.04it/s]\rFetching 290 files:  84%|████████▍ | 243/290 [00:43\u003c00:16,  2.83it/s]\rFetching 290 files:  87%|████████▋ | 251/290 [00:44\u003c00:11,  3.45it/s]\rFetching 290 files:  88%|████████▊ | 254/290 [00:44\u003c00:09,  3.88it/s]\rFetching 290 files:  88%|████████▊ | 255/290 [00:45\u003c00:11,  3.03it/s]\rFetching 290 files:  90%|█████████ | 261/290 [00:45\u003c00:06,  4.52it/s]\rFetching 290 files:  91%|█████████ | 263/290 [00:49\u003c00:12,  2.18it/s]\rFetching 290 files:  93%|█████████▎| 271/290 [00:51\u003c00:06,  2.79it/s]\rFetching 290 files:  96%|█████████▌| 279/290 [00:54\u003c00:04,  2.60it/s]\rFetching 290 files:  99%|█████████▉| 287/290 [00:56\u003c00:00,  3.15it/s]\rFetching 290 files: 100%|██████████| 290/290 [00:56\u003c00:00,  5.13it/s]\n"}
+,{"stream_name":"stdout","time":73.696483171,"data":"11:30:39   loaded train 1/145\n"}
+,{"stream_name":"stdout","time":77.9469148,"data":"11:30:43   loaded train 11/145\n"}
+,{"stream_name":"stdout","time":82.436228759,"data":"11:30:47   loaded train 21/145\n"}
+,{"stream_name":"stdout","time":88.458024688,"data":"11:30:53   loaded train 31/145\n"}
+,{"stream_name":"stdout","time":93.07984857,"data":"11:30:58   loaded train 41/145\n"}
+,{"stream_name":"stdout","time":97.303760563,"data":"11:31:02   loaded train 51/145\n"}
+,{"stream_name":"stdout","time":101.867778599,"data":"11:31:07   loaded train 61/145\n"}
+,{"stream_name":"stdout","time":106.271483029,"data":"11:31:11   loaded train 71/145\n"}
+,{"stream_name":"stdout","time":110.655307327,"data":"11:31:15   loaded train 81/145\n"}
+,{"stream_name":"stdout","time":123.808616821,"data":"11:31:29   loaded train 91/145\n"}
+,{"stream_name":"stdout","time":130.073243566,"data":"11:31:35   loaded train 101/145\n"}
+,{"stream_name":"stdout","time":143.935195859,"data":"11:31:49   loaded train 111/145\n"}
+,{"stream_name":"stdout","time":149.332458344,"data":"11:31:54   loaded train 121/145\n"}
+,{"stream_name":"stdout","time":157.981692132,"data":"11:32:03   loaded train 131/145\n"}
+,{"stream_name":"stdout","time":168.45880638,"data":"11:32:13   loaded train 141/145\n"}
+,{"stream_name":"stderr","time":180.427098054,"data":"\rFetching 20 files:   0%|          | 0/20 [00:00\u003c?, ?it/s]\rFetching 20 files:   5%|▌         | 1/20 [00:00\u003c00:07,  2.47it/s]\rFetching 20 files:  35%|███▌      | 7/20 [00:00\u003c00:00, 16.08it/s]\rFetching 20 files:  50%|█████     | 10/20 [00:00\u003c00:00, 14.84it/s]\rFetching 20 files:  65%|██████▌   | 13/20 [00:01\u003c00:01,  5.74it/s]\rFetching 20 files:  75%|███████▌  | 15/20 [00:02\u003c00:00,  6.56it/s]\rFetching 20 files:  95%|█████████▌| 19/20 [00:05\u003c00:00,  2.19it/s]\rFetching 20 files: 100%|██████████| 20/20 [00:05\u003c00:00,  3.60it/s]\n"}
+,{"stream_name":"stdout","time":180.870327313,"data":"11:32:26   loaded val 1/10\n"}
+,{"stream_name":"stdout","time":202.218158894,"data":"11:32:47   145 train images, 10 val images; label frequencies [0.8389, 0.1611]\n"}
+,{"stream_name":"stdout","time":296.076078208,"data":"11:34:21   it 100/6000 loss 2.9591 lr 5.05e-05 11.6 img/s\n"}
+,{"stream_name":"stdout","time":362.257784412,"data":"11:35:27   it 200/6000 loss 2.4964 lr 1.00e-04 11.9 img/s\n"}
+,{"stream_name":"stdout","time":428.026609267,"data":"11:36:33   it 300/6000 loss 2.1786 lr 1.50e-04 12.0 img/s\n"}
+,{"stream_name":"stdout","time":494.131464349,"data":"11:37:39   it 400/6000 loss 1.9683 lr 2.00e-04 12.0 img/s\n"}
+,{"stream_name":"stdout","time":560.528538826,"data":"11:38:45   it 500/6000 loss 1.8198 lr 2.00e-04 12.0 img/s\n"}
+,{"stream_name":"stdout","time":626.688433124,"data":"11:39:52   it 600/6000 loss 1.7130 lr 1.99e-04 12.0 img/s\n"}
+,{"stream_name":"stdout","time":692.880126125,"data":"11:40:58   it 700/6000 loss 1.6282 lr 1.99e-04 12.0 img/s\n"}
+,{"stream_name":"stdout","time":759.076543114,"data":"11:42:04   it 800/6000 loss 1.5654 lr 1.98e-04 12.0 img/s\n"}
+,{"stream_name":"stdout","time":825.233454996,"data":"11:43:10   it 900/6000 loss 1.5126 lr 1.96e-04 12.0 img/s\n"}
+,{"stream_name":"stdout","time":891.336949111,"data":"11:44:16   it 1000/6000 loss 1.4677 lr 1.94e-04 12.0 img/s\n"}
+,{"stream_name":"stdout","time":962.883944062,"data":"11:45:28   [val] it 1000: IoU 0.7225 (best 0.7225)\n"}
+,{"stream_name":"stdout","time":1031.753023124,"data":"11:46:37   it 1100/6000 loss 1.0442 lr 1.92e-04 11.8 img/s\n"}
+,{"stream_name":"stdout","time":1097.853705286,"data":"11:47:43   it 1200/6000 loss 1.0492 lr 1.90e-04 12.0 img/s\n"}
+,{"stream_name":"stdout","time":1163.982366533,"data":"11:48:49   it 1300/6000 loss 1.0495 lr 1.88e-04 12.0 img/s\n"}
+,{"stream_name":"stdout","time":1229.864434125,"data":"11:49:55   it 1400/6000 loss 1.0442 lr 1.85e-04 12.0 img/s\n"}
+,{"stream_name":"stdout","time":1295.860673279,"data":"11:51:01   it 1500/6000 loss 1.0385 lr 1.82e-04 12.1 img/s\n"}
+,{"stream_name":"stdout","time":1361.890039973,"data":"11:52:07   it 1600/6000 loss 1.0293 lr 1.78e-04 12.1 img/s\n"}
+,{"stream_name":"stdout","time":1428.100993106,"data":"11:53:13   it 1700/6000 loss 1.0271 lr 1.75e-04 12.1 img/s\n"}
+,{"stream_name":"stdout","time":1494.264398022,"data":"11:54:19   it 1800/6000 loss 1.0228 lr 1.71e-04 12.1 img/s\n"}
+,{"stream_name":"stdout","time":1560.477421692,"data":"11:55:25   it 1900/6000 loss 1.0203 lr 1.67e-04 12.1 img/s\n"}
+,{"stream_name":"stdout","time":1626.530118698,"data":"11:56:31   it 2000/6000 loss 1.0179 lr 1.63e-04 12.1 img/s\n"}
+,{"stream_name":"stdout","time":1697.25003206,"data":"11:57:42   [val] it 2000: IoU 0.7563 (best 0.7563)\n"}
+,{"stream_name":"stdout","time":1766.133414337,"data":"11:58:51   it 2100/6000 loss 0.9627 lr 1.58e-04 11.9 img/s\n"}
+,{"stream_name":"stdout","time":1832.185493078,"data":"11:59:57   it 2200/6000 loss 0.9781 lr 1.54e-04 12.0 img/s\n"}
+,{"stream_name":"stdout","time":1898.660762719,"data":"12:01:03   it 2300/6000 loss 0.9687 lr 1.49e-04 12.0 img/s\n"}
+,{"stream_name":"stdout","time":1964.893661347,"data":"12:02:10   it 2400/6000 loss 0.9719 lr 1.44e-04 12.0 img/s\n"}
+,{"stream_name":"stdout","time":2030.951610066,"data":"12:03:16   it 2500/6000 loss 0.9729 lr 1.39e-04 12.1 img/s\n"}
+,{"stream_name":"stdout","time":2096.818989402,"data":"12:04:22   it 2600/6000 loss 0.9707 lr 1.34e-04 12.1 img/s\n"}
+,{"stream_name":"stdout","time":2162.906943585,"data":"12:05:28   it 2700/6000 loss 0.9682 lr 1.28e-04 12.1 img/s\n"}
+,{"stream_name":"stdout","time":2229.084070765,"data":"12:06:34   it 2800/6000 loss 0.9657 lr 1.23e-04 12.1 img/s\n"}
+,{"stream_name":"stdout","time":2295.482531137,"data":"12:07:40   it 2900/6000 loss 0.9652 lr 1.18e-04 12.1 img/s\n"}
+,{"stream_name":"stdout","time":2361.655458817,"data":"12:08:46   it 3000/6000 loss 0.9640 lr 1.12e-04 12.1 img/s\n"}
+,{"stream_name":"stdout","time":2432.160494182,"data":"12:09:57   [val] it 3000: IoU 0.7648 (best 0.7648)\n"}
+,{"stream_name":"stdout","time":2501.219541479,"data":"12:11:06   it 3100/6000 loss 0.9329 lr 1.07e-04 11.9 img/s\n"}
+,{"stream_name":"stdout","time":2567.305680042,"data":"12:12:12   it 3200/6000 loss 0.9497 lr 1.01e-04 12.0 img/s\n"}
+,{"stream_name":"stdout","time":2633.172557876,"data":"12:13:18   it 3300/6000 loss 0.9402 lr 9.54e-05 12.1 img/s\n"}
+,{"stream_name":"stdout","time":2699.483040569,"data":"12:14:24   it 3400/6000 loss 0.9395 lr 8.99e-05 12.1 img/s\n"}
+,{"stream_name":"stdout","time":2765.598760983,"data":"12:15:30   it 3500/6000 loss 0.9399 lr 8.44e-05 12.1 img/s\n"}
+,{"stream_name":"stdout","time":2831.474593806,"data":"12:16:36   it 3600/6000 loss 0.9398 lr 7.90e-05 12.1 img/s\n"}
+,{"stream_name":"stdout","time":2897.31297555,"data":"12:17:42   it 3700/6000 loss 0.9344 lr 7.36e-05 12.1 img/s\n"}
+,{"stream_name":"stdout","time":2963.163215244,"data":"12:18:48   it 3800/6000 loss 0.9309 lr 6.83e-05 12.1 img/s\n"}
+,{"stream_name":"stdout","time":3029.064763994,"data":"12:19:54   it 3900/6000 loss 0.9288 lr 6.31e-05 12.1 img/s\n"}
+,{"stream_name":"stdout","time":3095.131745152,"data":"12:21:00   it 4000/6000 loss 0.9275 lr 5.80e-05 12.1 img/s\n"}
+,{"stream_name":"stdout","time":3165.871649615,"data":"12:22:11   [val] it 4000: IoU 0.7713 (best 0.7713)\n"}
+,{"stream_name":"stdout","time":3234.931314659,"data":"12:23:20   it 4100/6000 loss 0.9315 lr 5.31e-05 11.9 img/s\n"}
+,{"stream_name":"stdout","time":3301.042551366,"data":"12:24:26   it 4200/6000 loss 0.9317 lr 4.83e-05 12.0 img/s\n"}
+,{"stream_name":"stdout","time":3367.129849733,"data":"12:25:32   it 4300/6000 loss 0.9326 lr 4.37e-05 12.0 img/s\n"}
+,{"stream_name":"stdout","time":3433.135744965,"data":"12:26:38   it 4400/6000 loss 0.9255 lr 3.93e-05 12.1 img/s\n"}
+,{"stream_name":"stdout","time":3499.052444823,"data":"12:27:44   it 4500/6000 loss 0.9181 lr 3.50e-05 12.1 img/s\n"}
+,{"stream_name":"stdout","time":3565.273797667,"data":"12:28:50   it 4600/6000 loss 0.9173 lr 3.10e-05 12.1 img/s\n"}
+,{"stream_name":"stdout","time":3631.222680741,"data":"12:29:56   it 4700/6000 loss 0.9132 lr 2.72e-05 12.1 img/s\n"}
+,{"stream_name":"stdout","time":3697.256996477,"data":"12:31:02   it 4800/6000 loss 0.9125 lr 2.36e-05 12.1 img/s\n"}
+,{"stream_name":"stdout","time":3763.303616004,"data":"12:32:08   it 4900/6000 loss 0.9102 lr 2.03e-05 12.1 img/s\n"}
+,{"stream_name":"stdout","time":3829.330660293,"data":"12:33:14   it 5000/6000 loss 0.9068 lr 1.72e-05 12.1 img/s\n"}
+,{"stream_name":"stdout","time":3900.084373825,"data":"12:34:25   [val] it 5000: IoU 0.7749 (best 0.7749)\n"}
+,{"stream_name":"stdout","time":3969.179356408,"data":"12:35:34   it 5100/6000 loss 0.8821 lr 1.44e-05 11.9 img/s\n"}
+,{"stream_name":"stdout","time":4035.584594045,"data":"12:36:40   it 5200/6000 loss 0.8799 lr 1.18e-05 12.0 img/s\n"}
+,{"stream_name":"stdout","time":4101.801642464,"data":"12:37:47   it 5300/6000 loss 0.8921 lr 9.54e-06 12.0 img/s\n"}
+,{"stream_name":"stdout","time":4167.767962921,"data":"12:38:53   it 5400/6000 loss 0.8920 lr 7.56e-06 12.0 img/s\n"}
+,{"stream_name":"stdout","time":4233.726659665,"data":"12:39:59   it 5500/6000 loss 0.8934 lr 5.87e-06 12.1 img/s\n"}
+,{"stream_name":"stdout","time":4299.680317114,"data":"12:41:04   it 5600/6000 loss 0.8940 lr 4.48e-06 12.1 img/s\n"}
+,{"stream_name":"stdout","time":4365.666663405,"data":"12:42:10   it 5700/6000 loss 0.8926 lr 3.40e-06 12.1 img/s\n"}
+,{"stream_name":"stdout","time":4431.84744998,"data":"12:43:17   it 5800/6000 loss 0.8958 lr 2.62e-06 12.1 img/s\n"}
+,{"stream_name":"stdout","time":4497.980173648,"data":"12:44:23   it 5900/6000 loss 0.8929 lr 2.16e-06 12.1 img/s\n"}
+,{"stream_name":"stdout","time":4564.142052473,"data":"12:45:29   it 6000/6000 loss 0.8929 lr 2.00e-06 12.1 img/s\n"}
+,{"stream_name":"stdout","time":4634.954249287,"data":"12:46:40   [val] it 6000: IoU 0.7760 (best 0.7760)\n"}
+,{"stream_name":"stdout","time":4636.837742365,"data":"12:46:42 training done, best val 0.7760; evaluating on test\n"}
+,{"stream_name":"stderr","time":4653.223364388,"data":"\rFetching 50 files:   0%|          | 0/50 [00:00\u003c?, ?it/s]\rFetching 50 files:   2%|▏         | 1/50 [00:00\u003c00:31,  1.57it/s]\rFetching 50 files:  16%|█▌        | 8/50 [00:00\u003c00:03, 12.53it/s]\rFetching 50 files:  22%|██▏       | 11/50 [00:01\u003c00:03, 11.92it/s]\rFetching 50 files:  32%|███▏      | 16/50 [00:01\u003c00:03,  8.95it/s]\rFetching 50 files:  48%|████▊     | 24/50 [00:02\u003c00:02, 12.79it/s]\rFetching 50 files:  52%|█████▏    | 26/50 [00:04\u003c00:05,  4.46it/s]\rFetching 50 files:  68%|██████▊   | 34/50 [00:08\u003c00:05,  2.75it/s]\rFetching 50 files:  84%|████████▍ | 42/50 [00:11\u003c00:02,  2.85it/s]\rFetching 50 files:  98%|█████████▊| 49/50 [00:11\u003c00:00,  4.04it/s]\rFetching 50 files: 100%|██████████| 50/50 [00:14\u003c00:00,  3.48it/s]\n"}
+,{"stream_name":"stdout","time":4653.224035998,"data":"12:46:58   val (plain)\n"}
+,{"stream_name":"stdout","time":4665.325249336,"data":"12:47:10     val 1/10\n"}
+,{"stream_name":"stdout","time":4726.089780083,"data":"12:48:11     val 6/10\n"}
+,{"stream_name":"stdout","time":4774.199436959,"data":"12:48:59   val (TTA)\n"}
+,{"stream_name":"stdout","time":4817.121235896,"data":"12:49:42     val 1/10\n"}
+,{"stream_name":"stdout","time":5030.47030273,"data":"12:53:15     val 6/10\n"}
+,{"stream_name":"stdout","time":5201.53854714,"data":"12:56:06   test (plain)\n"}
+,{"stream_name":"stdout","time":5213.273295874,"data":"12:56:18     test 1/25\n"}
+,{"stream_name":"stdout","time":5271.92236344,"data":"12:57:17     test 6/25\n"}
+,{"stream_name":"stdout","time":5330.54867599,"data":"12:58:15     test 11/25\n"}
+,{"stream_name":"stdout","time":5389.287149186,"data":"12:59:14     test 16/25\n"}
+,{"stream_name":"stdout","time":5448.117508018,"data":"13:00:13     test 21/25\n"}
+,{"stream_name":"stdout","time":5494.848378302,"data":"13:01:00   test (TTA)\n"}
+,{"stream_name":"stdout","time":5555.921936694,"data":"13:02:01     test 1/25\n"}
+,{"stream_name":"stdout","time":5826.703114228,"data":"13:06:32     test 6/25\n"}
+,{"stream_name":"stdout","time":6105.817905115,"data":"13:11:11     test 11/25\n"}
+,{"stream_name":"stdout","time":6343.626101427,"data":"13:15:08     test 16/25\n"}
+,{"stream_name":"stdout","time":6609.676282817,"data":"13:19:34     test 21/25\n"}
+,{"stream_name":"stdout","time":6882.226427213,"data":"13:24:07 JOB OK\n"}
+,{"stream_name":"stderr","time":6891.246297298,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":6891.24632939,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":6891.540272268,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":6891.540316562,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":6892.72497824,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":6893.753083015,"data":"[NbConvertApp] Writing 354514 bytes to __results__.html\n"}
+]

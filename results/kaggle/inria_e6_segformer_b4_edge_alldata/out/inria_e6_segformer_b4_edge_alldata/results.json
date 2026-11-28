@@ -1,0 +1,1048 @@
+{
+  "name": "inria_e6_segformer_b4_edge_alldata",
+  "checkpoint": "/kaggle/working/out/inria_e6_segformer_b4_edge_alldata/best.pt",
+  "task": "inria",
+  "arch": "segformer",
+  "encoder": "mit_b4",
+  "params_m": 61.37,
+  "device": "cuda",
+  "eval_scale": "full tile, 0.3 m/px",
+  "edge_head": true,
+  "test_buildings": {
+    "min_area_m2": 15,
+    "match": "IoU > 0.5, one to one",
+    "threshold": 0.37,
+    "tta": [
+      "h",
+      "v",
+      "hv"
+    ],
+    "methods": {
+      "cc": {
+        "f1": 0.6972,
+        "precision": 0.7678,
+        "recall": 0.6385,
+        "buildings_true": 24053,
+        "buildings_found": 20005,
+        "count_error_pct": -16.83,
+        "abs_count_error_pct": 17.21
+      },
+      "watershed": {
+        "f1": 0.7281,
+        "precision": 0.7748,
+        "recall": 0.6867,
+        "buildings_true": 24053,
+        "buildings_found": 21320,
+        "count_error_pct": -11.36,
+        "abs_count_error_pct": 12.47
+      },
+      "edge": {
+        "f1": 0.7519,
+        "precision": 0.7488,
+        "recall": 0.7551,
+        "buildings_true": 24053,
+        "buildings_found": 24254,
+        "count_error_pct": 0.84,
+        "abs_count_error_pct": 6.27
+      }
+    },
+    "per_image": [
+      {
+        "name": "austin9",
+        "cc": [
+          1933,
+          300,
+          470,
+          2403,
+          2233
+        ],
+        "watershed": [
+          2012,
+          320,
+          391,
+          2403,
+          2332
+        ],
+        "edge": [
+          2053,
+          470,
+          350,
+          2403,
+          2523
+        ]
+      },
+      {
+        "name": "austin10",
+        "cc": [
+          587,
+          230,
+          240,
+          827,
+          817
+        ],
+        "watershed": [
+          625,
+          232,
+          202,
+          827,
+          857
+        ],
+        "edge": [
+          636,
+          274,
+          191,
+          827,
+          910
+        ]
+      },
+      {
+        "name": "austin11",
+        "cc": [
+          1293,
+          218,
+          313,
+          1606,
+          1511
+        ],
+        "watershed": [
+          1331,
+          240,
+          275,
+          1606,
+          1571
+        ],
+        "edge": [
+          1364,
+          301,
+          242,
+          1606,
+          1665
+        ]
+      },
+      {
+        "name": "austin12",
+        "cc": [
+          1649,
+          255,
+          390,
+          2039,
+          1904
+        ],
+        "watershed": [
+          1712,
+          271,
+          327,
+          2039,
+          1983
+        ],
+        "edge": [
+          1739,
+          383,
+          300,
+          2039,
+          2122
+        ]
+      },
+      {
+        "name": "austin13",
+        "cc": [
+          344,
+          34,
+          57,
+          401,
+          378
+        ],
+        "watershed": [
+          347,
+          41,
+          54,
+          401,
+          388
+        ],
+        "edge": [
+          354,
+          61,
+          47,
+          401,
+          415
+        ]
+      },
+      {
+        "name": "chicago9",
+        "cc": [
+          929,
+          405,
+          1220,
+          2149,
+          1334
+        ],
+        "watershed": [
+          1114,
+          399,
+          1035,
+          2149,
+          1513
+        ],
+        "edge": [
+          1494,
+          422,
+          655,
+          2149,
+          1916
+        ]
+      },
+      {
+        "name": "chicago10",
+        "cc": [
+          707,
+          388,
+          922,
+          1629,
+          1095
+        ],
+        "watershed": [
+          794,
+          391,
+          835,
+          1629,
+          1185
+        ],
+        "edge": [
+          1019,
+          493,
+          610,
+          1629,
+          1512
+        ]
+      },
+      {
+        "name": "chicago11",
+        "cc": [
+          720,
+          313,
+          864,
+          1584,
+          1033
+        ],
+        "watershed": [
+          793,
+          316,
+          791,
+          1584,
+          1109
+        ],
+        "edge": [
+          954,
+          503,
+          630,
+          1584,
+          1457
+        ]
+      },
+      {
+        "name": "chicago12",
+        "cc": [
+          1452,
+          464,
+          1258,
+          2710,
+          1916
+        ],
+        "watershed": [
+          1682,
+          459,
+          1028,
+          2710,
+          2141
+        ],
+        "edge": [
+          2096,
+          567,
+          614,
+          2710,
+          2663
+        ]
+      },
+      {
+        "name": "chicago13",
+        "cc": [
+          2018,
+          464,
+          903,
+          2921,
+          2482
+        ],
+        "watershed": [
+          2309,
+          412,
+          612,
+          2921,
+          2721
+        ],
+        "edge": [
+          2592,
+          465,
+          329,
+          2921,
+          3057
+        ]
+      },
+      {
+        "name": "kitsap9",
+        "cc": [
+          249,
+          58,
+          173,
+          422,
+          307
+        ],
+        "watershed": [
+          270,
+          50,
+          152,
+          422,
+          320
+        ],
+        "edge": [
+          278,
+          49,
+          144,
+          422,
+          327
+        ]
+      },
+      {
+        "name": "kitsap10",
+        "cc": [
+          145,
+          102,
+          137,
+          282,
+          247
+        ],
+        "watershed": [
+          151,
+          107,
+          131,
+          282,
+          258
+        ],
+        "edge": [
+          149,
+          103,
+          133,
+          282,
+          252
+        ]
+      },
+      {
+        "name": "kitsap11",
+        "cc": [
+          324,
+          448,
+          514,
+          838,
+          772
+        ],
+        "watershed": [
+          331,
+          470,
+          507,
+          838,
+          801
+        ],
+        "edge": [
+          336,
+          498,
+          502,
+          838,
+          834
+        ]
+      },
+      {
+        "name": "kitsap12",
+        "cc": [
+          293,
+          369,
+          342,
+          635,
+          662
+        ],
+        "watershed": [
+          304,
+          371,
+          331,
+          635,
+          675
+        ],
+        "edge": [
+          302,
+          387,
+          333,
+          635,
+          689
+        ]
+      },
+      {
+        "name": "kitsap13",
+        "cc": [
+          267,
+          51,
+          73,
+          340,
+          318
+        ],
+        "watershed": [
+          271,
+          51,
+          69,
+          340,
+          322
+        ],
+        "edge": [
+          279,
+          71,
+          61,
+          340,
+          350
+        ]
+      },
+      {
+        "name": "tyrol-w9",
+        "cc": [
+          176,
+          26,
+          25,
+          201,
+          202
+        ],
+        "watershed": [
+          175,
+          31,
+          26,
+          201,
+          206
+        ],
+        "edge": [
+          178,
+          48,
+          23,
+          201,
+          226
+        ]
+      },
+      {
+        "name": "tyrol-w10",
+        "cc": [
+          155,
+          17,
+          27,
+          182,
+          172
+        ],
+        "watershed": [
+          157,
+          25,
+          25,
+          182,
+          182
+        ],
+        "edge": [
+          159,
+          45,
+          23,
+          182,
+          204
+        ]
+      },
+      {
+        "name": "tyrol-w11",
+        "cc": [
+          266,
+          65,
+          48,
+          314,
+          331
+        ],
+        "watershed": [
+          266,
+          85,
+          48,
+          314,
+          351
+        ],
+        "edge": [
+          265,
+          133,
+          49,
+          314,
+          398
+        ]
+      },
+      {
+        "name": "tyrol-w12",
+        "cc": [
+          304,
+          44,
+          49,
+          353,
+          348
+        ],
+        "watershed": [
+          310,
+          56,
+          43,
+          353,
+          366
+        ],
+        "edge": [
+          318,
+          99,
+          35,
+          353,
+          417
+        ]
+      },
+      {
+        "name": "tyrol-w13",
+        "cc": [
+          99,
+          26,
+          25,
+          124,
+          125
+        ],
+        "watershed": [
+          99,
+          33,
+          25,
+          124,
+          132
+        ],
+        "edge": [
+          97,
+          51,
+          27,
+          124,
+          148
+        ]
+      },
+      {
+        "name": "vienna9",
+        "cc": [
+          236,
+          52,
+          123,
+          359,
+          288
+        ],
+        "watershed": [
+          239,
+          71,
+          120,
+          359,
+          310
+        ],
+        "edge": [
+          242,
+          121,
+          117,
+          359,
+          363
+        ]
+      },
+      {
+        "name": "vienna10",
+        "cc": [
+          230,
+          43,
+          92,
+          322,
+          273
+        ],
+        "watershed": [
+          230,
+          57,
+          92,
+          322,
+          287
+        ],
+        "edge": [
+          238,
+          91,
+          84,
+          322,
+          329
+        ]
+      },
+      {
+        "name": "vienna11",
+        "cc": [
+          224,
+          114,
+          167,
+          391,
+          338
+        ],
+        "watershed": [
+          231,
+          119,
+          160,
+          391,
+          350
+        ],
+        "edge": [
+          232,
+          188,
+          159,
+          391,
+          420
+        ]
+      },
+      {
+        "name": "vienna12",
+        "cc": [
+          137,
+          57,
+          81,
+          218,
+          194
+        ],
+        "watershed": [
+          139,
+          66,
+          79,
+          218,
+          205
+        ],
+        "edge": [
+          145,
+          83,
+          73,
+          218,
+          228
+        ]
+      },
+      {
+        "name": "vienna13",
+        "cc": [
+          622,
+          103,
+          181,
+          803,
+          725
+        ],
+        "watershed": [
+          626,
+          129,
+          177,
+          803,
+          755
+        ],
+        "edge": [
+          643,
+          186,
+          160,
+          803,
+          829
+        ]
+      }
+    ]
+  },
+  "val": {
+    "plain@0.5": {
+      "iou": 0.7772,
+      "precision": 0.8853,
+      "recall": 0.8643,
+      "f1": 0.8747,
+      "accuracy": 0.9666,
+      "threshold": 0.5
+    },
+    "tta@0.5": {
+      "iou": 0.7808,
+      "precision": 0.8889,
+      "recall": 0.8652,
+      "f1": 0.8769,
+      "accuracy": 0.9673,
+      "threshold": 0.5
+    },
+    "best_threshold_plain": 0.36,
+    "best_threshold_tta": 0.37
+  },
+  "test": {
+    "plain@0.5": {
+      "overall": {
+        "iou": 0.7828,
+        "precision": 0.8794,
+        "recall": 0.877,
+        "f1": 0.8782,
+        "accuracy": 0.9639,
+        "threshold": 0.5
+      },
+      "per_group": {
+        "austin": {
+          "iou": 0.7755,
+          "precision": 0.8888,
+          "recall": 0.8588,
+          "f1": 0.8736,
+          "accuracy": 0.9617,
+          "threshold": 0.5
+        },
+        "chicago": {
+          "iou": 0.7515,
+          "precision": 0.8605,
+          "recall": 0.8558,
+          "f1": 0.8581,
+          "accuracy": 0.9442,
+          "threshold": 0.5
+        },
+        "kitsap": {
+          "iou": 0.565,
+          "precision": 0.7377,
+          "recall": 0.707,
+          "f1": 0.7221,
+          "accuracy": 0.9756,
+          "threshold": 0.5
+        },
+        "tyrol-w": {
+          "iou": 0.8202,
+          "precision": 0.9099,
+          "recall": 0.8927,
+          "f1": 0.9012,
+          "accuracy": 0.9951,
+          "threshold": 0.5
+        },
+        "vienna": {
+          "iou": 0.838,
+          "precision": 0.9028,
+          "recall": 0.9211,
+          "f1": 0.9119,
+          "accuracy": 0.9429,
+          "threshold": 0.5
+        }
+      }
+    },
+    "plain@val_threshold": {
+      "overall": {
+        "iou": 0.7825,
+        "precision": 0.8552,
+        "recall": 0.902,
+        "f1": 0.878,
+        "accuracy": 0.9628,
+        "threshold": 0.36
+      },
+      "per_group": {
+        "austin": {
+          "iou": 0.7774,
+          "precision": 0.8654,
+          "recall": 0.8843,
+          "f1": 0.8748,
+          "accuracy": 0.961,
+          "threshold": 0.36
+        },
+        "chicago": {
+          "iou": 0.7578,
+          "precision": 0.8366,
+          "recall": 0.8894,
+          "f1": 0.8622,
+          "accuracy": 0.9439,
+          "threshold": 0.36
+        },
+        "kitsap": {
+          "iou": 0.5518,
+          "precision": 0.6869,
+          "recall": 0.7372,
+          "f1": 0.7112,
+          "accuracy": 0.9732,
+          "threshold": 0.36
+        },
+        "tyrol-w": {
+          "iou": 0.8205,
+          "precision": 0.8853,
+          "recall": 0.9181,
+          "f1": 0.9014,
+          "accuracy": 0.9949,
+          "threshold": 0.36
+        },
+        "vienna": {
+          "iou": 0.8361,
+          "precision": 0.8834,
+          "recall": 0.9399,
+          "f1": 0.9108,
+          "accuracy": 0.9409,
+          "threshold": 0.36
+        }
+      }
+    },
+    "tta@0.5": {
+      "overall": {
+        "iou": 0.7869,
+        "precision": 0.8831,
+        "recall": 0.8784,
+        "f1": 0.8808,
+        "accuracy": 0.9647,
+        "threshold": 0.5
+      },
+      "per_group": {
+        "austin": {
+          "iou": 0.7803,
+          "precision": 0.8923,
+          "recall": 0.8615,
+          "f1": 0.8766,
+          "accuracy": 0.9626,
+          "threshold": 0.5
+        },
+        "chicago": {
+          "iou": 0.7551,
+          "precision": 0.8643,
+          "recall": 0.8567,
+          "f1": 0.8605,
+          "accuracy": 0.9452,
+          "threshold": 0.5
+        },
+        "kitsap": {
+          "iou": 0.571,
+          "precision": 0.7459,
+          "recall": 0.7089,
+          "f1": 0.7269,
+          "accuracy": 0.9762,
+          "threshold": 0.5
+        },
+        "tyrol-w": {
+          "iou": 0.8259,
+          "precision": 0.9148,
+          "recall": 0.8947,
+          "f1": 0.9046,
+          "accuracy": 0.9953,
+          "threshold": 0.5
+        },
+        "vienna": {
+          "iou": 0.8414,
+          "precision": 0.9056,
+          "recall": 0.9223,
+          "f1": 0.9139,
+          "accuracy": 0.9443,
+          "threshold": 0.5
+        }
+      }
+    },
+    "tta@val_threshold": {
+      "overall": {
+        "iou": 0.7869,
+        "precision": 0.8591,
+        "recall": 0.9035,
+        "f1": 0.8807,
+        "accuracy": 0.9637,
+        "threshold": 0.37
+      },
+      "per_group": {
+        "austin": {
+          "iou": 0.7826,
+          "precision": 0.8688,
+          "recall": 0.8875,
+          "f1": 0.8781,
+          "accuracy": 0.962,
+          "threshold": 0.37
+        },
+        "chicago": {
+          "iou": 0.7613,
+          "precision": 0.8407,
+          "recall": 0.8896,
+          "f1": 0.8644,
+          "accuracy": 0.945,
+          "threshold": 0.37
+        },
+        "kitsap": {
+          "iou": 0.5583,
+          "precision": 0.6958,
+          "recall": 0.7386,
+          "f1": 0.7166,
+          "accuracy": 0.9739,
+          "threshold": 0.37
+        },
+        "tyrol-w": {
+          "iou": 0.8259,
+          "precision": 0.8903,
+          "recall": 0.9195,
+          "f1": 0.9047,
+          "accuracy": 0.9951,
+          "threshold": 0.37
+        },
+        "vienna": {
+          "iou": 0.84,
+          "precision": 0.8863,
+          "recall": 0.9415,
+          "f1": 0.913,
+          "accuracy": 0.9425,
+          "threshold": 0.37
+        }
+      }
+    }
+  },
+  "test_pr_curve_tta": [
+    {
+      "iou": 0.5951,
+      "precision": 0.6008,
+      "recall": 0.9843,
+      "f1": 0.7461,
+      "accuracy": 0.9006,
+      "threshold": 0.01
+    },
+    {
+      "iou": 0.7163,
+      "precision": 0.7372,
+      "recall": 0.9619,
+      "f1": 0.8347,
+      "accuracy": 0.9435,
+      "threshold": 0.06
+    },
+    {
+      "iou": 0.7458,
+      "precision": 0.7761,
+      "recall": 0.9502,
+      "f1": 0.8544,
+      "accuracy": 0.9519,
+      "threshold": 0.11
+    },
+    {
+      "iou": 0.7619,
+      "precision": 0.8005,
+      "recall": 0.9405,
+      "f1": 0.8648,
+      "accuracy": 0.9564,
+      "threshold": 0.16
+    },
+    {
+      "iou": 0.7722,
+      "precision": 0.8188,
+      "recall": 0.9315,
+      "f1": 0.8715,
+      "accuracy": 0.9592,
+      "threshold": 0.21
+    },
+    {
+      "iou": 0.7792,
+      "precision": 0.8336,
+      "recall": 0.9227,
+      "f1": 0.8759,
+      "accuracy": 0.9612,
+      "threshold": 0.26
+    },
+    {
+      "iou": 0.7838,
+      "precision": 0.8461,
+      "recall": 0.9141,
+      "f1": 0.8788,
+      "accuracy": 0.9626,
+      "threshold": 0.31
+    },
+    {
+      "iou": 0.7865,
+      "precision": 0.857,
+      "recall": 0.9053,
+      "f1": 0.8805,
+      "accuracy": 0.9635,
+      "threshold": 0.36
+    },
+    {
+      "iou": 0.7879,
+      "precision": 0.867,
+      "recall": 0.8962,
+      "f1": 0.8813,
+      "accuracy": 0.9642,
+      "threshold": 0.41
+    },
+    {
+      "iou": 0.7879,
+      "precision": 0.8762,
+      "recall": 0.8866,
+      "f1": 0.8813,
+      "accuracy": 0.9646,
+      "threshold": 0.46
+    },
+    {
+      "iou": 0.7865,
+      "precision": 0.8848,
+      "recall": 0.8763,
+      "f1": 0.8805,
+      "accuracy": 0.9647,
+      "threshold": 0.51
+    },
+    {
+      "iou": 0.7837,
+      "precision": 0.8927,
+      "recall": 0.8652,
+      "f1": 0.8787,
+      "accuracy": 0.9646,
+      "threshold": 0.56
+    },
+    {
+      "iou": 0.7795,
+      "precision": 0.9003,
+      "recall": 0.8532,
+      "f1": 0.8761,
+      "accuracy": 0.9642,
+      "threshold": 0.61
+    },
+    {
+      "iou": 0.7738,
+      "precision": 0.9077,
+      "recall": 0.8398,
+      "f1": 0.8724,
+      "accuracy": 0.9636,
+      "threshold": 0.66
+    },
+    {
+      "iou": 0.7659,
+      "precision": 0.9151,
+      "recall": 0.8245,
+      "f1": 0.8675,
+      "accuracy": 0.9626,
+      "threshold": 0.71
+    },
+    {
+      "iou": 0.7553,
+      "precision": 0.9227,
+      "recall": 0.8063,
+      "f1": 0.8606,
+      "accuracy": 0.9612,
+      "threshold": 0.76
+    },
+    {
+      "iou": 0.7405,
+      "precision": 0.931,
+      "recall": 0.7835,
+      "f1": 0.8509,
+      "accuracy": 0.9593,
+      "threshold": 0.81
+    },
+    {
+      "iou": 0.7185,
+      "precision": 0.9403,
+      "recall": 0.7529,
+      "f1": 0.8362,
+      "accuracy": 0.9562,
+      "threshold": 0.86
+    },
+    {
+      "iou": 0.6815,
+      "precision": 0.9516,
+      "recall": 0.706,
+      "f1": 0.8106,
+      "accuracy": 0.951,
+      "threshold": 0.91
+    },
+    {
+      "iou": 0.597,
+      "precision": 0.9677,
+      "recall": 0.6092,
+      "f1": 0.7477,
+      "accuracy": 0.939,
+      "threshold": 0.96
+    }
+  ],
+  "seconds_per_megapixel": {
+    "plain": 0.4186,
+    "tta": 1.6748
+  }
+}

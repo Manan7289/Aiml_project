@@ -15,6 +15,7 @@ Thresholds are tuned on validation only. TTA = test-time augmentation (flipped c
 | E2 | U-Net R34, new pipeline | 24.44 | 0.7689 | 0.8603 | 0.8786 | 0.8694 | 0.7758 |
 | E3 | SegFormer-B2, new pipeline | 24.72 | 0.7853 | 0.8681 | 0.8918 | 0.8798 | 0.7890 |
 | E5 | SegFormer-B2 + edge head | 24.72 | 0.7892 | 0.8859 | 0.8785 | 0.8822 | 0.7952 |
+| E6 | SegFormer-B4 + edge head, all tiles | 61.37 | 0.7828 | 0.8794 | 0.8770 | 0.8782 | 0.7869 |
 
 **E4 = E3 (best validation score) + TTA + tuned threshold: IoU 0.7890.**
  Hackathon model (E1) on the same test set: 0.7395 without TTA (new 0.7853, change +0.0458); 0.7477 with the same TTA + tuned threshold (change +0.0413).
