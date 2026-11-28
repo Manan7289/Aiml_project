@@ -1,0 +1,13 @@
+{
+  "title": "CADASTRAAI: AI-BASED BUILDING AND LAND-COVER MAPPING FROM DRONE IMAGERY",
+  "title_display": "CadastraAI: AI-Based Building and Land-Cover Mapping from Drone Imagery",
+  "students": [
+    {"name": "[STUDENT 1 NAME]", "enroll": "[E23CSEXXXX]"},
+    {"name": "[STUDENT 2 NAME]", "enroll": "[E23CSEXXXX]"},
+    {"name": "[STUDENT 3 NAME]", "enroll": "[E23CSEXXXX]"}
+  ],
+  "mentor": "[Dr. MENTOR NAME, Designation]",
+  "date": "Dec 2026",
+  "period": "August 2026 to December 2026",
+  "credits": "[Who did which part: e.g. the finale SIH models (roof Mask R-CNN stack, SegFormer land cover, parcel boundaries) were trained by STUDENT 1; the hackathon Inria and UAVid U-Nets by ...; this study's retraining, evaluation and demo by ...]"
+}

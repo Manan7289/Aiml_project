@@ -31,3 +31,7 @@ data/training_labels/
 data/uploads/
 models/
 training/ensemble_v2/build/
+build/
+.venv/
+results/kaggle/**/*.pt
+models/baseline/dataset-metadata.json

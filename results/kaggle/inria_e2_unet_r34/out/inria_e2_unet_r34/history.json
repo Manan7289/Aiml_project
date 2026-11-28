@@ -1,0 +1,63 @@
+{
+  "experiment": "inria_e2_unet_r34",
+  "best_val": 0.7683729759738266,
+  "done": true,
+  "history": [
+    {
+      "iter": 1000,
+      "train_loss": 0.60003,
+      "val_metric": 0.71347,
+      "lr": 0.0002954559394919905,
+      "minutes": 10.3
+    },
+    {
+      "iter": 2000,
+      "train_loss": 0.36677,
+      "val_metric": 0.74698,
+      "lr": 0.00026868736564536445,
+      "minutes": 19.2
+    },
+    {
+      "iter": 3000,
+      "train_loss": 0.3341,
+      "val_metric": 0.75577,
+      "lr": 0.00022217818786600543,
+      "minutes": 28.1
+    },
+    {
+      "iter": 4000,
+      "train_loss": 0.31515,
+      "val_metric": 0.76042,
+      "lr": 0.00016376303280264136,
+      "minutes": 37.0
+    },
+    {
+      "iter": 5000,
+      "train_loss": 0.29918,
+      "val_metric": 0.76319,
+      "lr": 0.0001032821288231045,
+      "minutes": 45.9
+    },
+    {
+      "iter": 6000,
+      "train_loss": 0.28878,
+      "val_metric": 0.76628,
+      "lr": 5.092368661357748e-05,
+      "minutes": 54.7
+    },
+    {
+      "iter": 7000,
+      "train_loss": 0.28161,
+      "val_metric": 0.76697,
+      "lr": 1.550766099172396e-05,
+      "minutes": 63.6
+    },
+    {
+      "iter": 8000,
+      "train_loss": 0.27732,
+      "val_metric": 0.76837,
+      "lr": 2.9999999999999997e-06,
+      "minutes": 72.5
+    }
+  ]
+}

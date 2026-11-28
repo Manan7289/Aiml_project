@@ -1,0 +1,62 @@
+{
+  "task": "uavid",
+  "num_classes": 8,
+  "classes": [
+    "Clutter",
+    "Building",
+    "Road",
+    "Static Car",
+    "Tree",
+    "Vegetation",
+    "Human",
+    "Moving Car"
+  ],
+  "window": 512,
+  "batch": 8,
+  "iters": 10000,
+  "eval_every": 1000,
+  "lr": 0.0002,
+  "enc_lr_mult": 0.3,
+  "weight_decay": 0.01,
+  "warmup": 400,
+  "min_lr_ratio": 0.01,
+  "ema": 0.998,
+  "amp": true,
+  "clip": 1.0,
+  "workers": 4,
+  "seed": 42,
+  "loss": "ce_dice",
+  "class_weights": "inv_sqrt_freq",
+  "train_stride": 1,
+  "aug": {
+    "scale": [
+      0.75,
+      1.5
+    ],
+    "rot": 10,
+    "hflip": true,
+    "vflip": false,
+    "color": 0.3,
+    "gray": 0.05,
+    "degrade": 0.2,
+    "noise": 0.1
+  },
+  "center_p": 0.5,
+  "center_weights": [
+    1,
+    1,
+    1,
+    3,
+    1,
+    1,
+    5,
+    3
+  ],
+  "tta": [
+    "h"
+  ],
+  "max_minutes": 600,
+  "arch": "segformer",
+  "encoder": "mit_b2",
+  "name": "uavid_e3_segformer_b2"
+}

@@ -1,0 +1,6 @@
+{
+  "checkpoint": "models/baseline/inria_unet.pt",
+  "patches": 762,
+  "metric": 0.7400853099633845,
+  "reported": 0.7400886628575807
+}

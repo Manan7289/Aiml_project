@@ -1,0 +1,406 @@
+{
+  "name": "inria_e1b_hackathon_colourbiased",
+  "checkpoint": "/kaggle/input/cadastrai-baseline-weights/inria_unet_colourbiased.pt",
+  "task": "inria",
+  "arch": "unet",
+  "encoder": "resnet34",
+  "params_m": 24.44,
+  "device": "cuda",
+  "eval_scale": "full tile, 0.3 m/px",
+  "val": {
+    "plain@0.5": {
+      "iou": 0.7417,
+      "precision": 0.8385,
+      "recall": 0.8654,
+      "f1": 0.8517,
+      "accuracy": 0.9594,
+      "threshold": 0.5
+    },
+    "tta@0.5": {
+      "iou": 0.753,
+      "precision": 0.8464,
+      "recall": 0.8722,
+      "f1": 0.8591,
+      "accuracy": 0.9615,
+      "threshold": 0.5
+    },
+    "best_threshold_plain": 0.48,
+    "best_threshold_tta": 0.5
+  },
+  "test": {
+    "plain@0.5": {
+      "overall": {
+        "iou": 0.7344,
+        "precision": 0.8287,
+        "recall": 0.8659,
+        "f1": 0.8469,
+        "accuracy": 0.9535,
+        "threshold": 0.5
+      },
+      "per_group": {
+        "austin": {
+          "iou": 0.7149,
+          "precision": 0.863,
+          "recall": 0.8064,
+          "f1": 0.8338,
+          "accuracy": 0.9504,
+          "threshold": 0.5
+        },
+        "chicago": {
+          "iou": 0.7352,
+          "precision": 0.8212,
+          "recall": 0.8753,
+          "f1": 0.8474,
+          "accuracy": 0.9378,
+          "threshold": 0.5
+        },
+        "kitsap": {
+          "iou": 0.5012,
+          "precision": 0.6715,
+          "recall": 0.664,
+          "f1": 0.6677,
+          "accuracy": 0.9704,
+          "threshold": 0.5
+        },
+        "tyrol-w": {
+          "iou": 0.7732,
+          "precision": 0.8944,
+          "recall": 0.8508,
+          "f1": 0.8721,
+          "accuracy": 0.9937,
+          "threshold": 0.5
+        },
+        "vienna": {
+          "iou": 0.7765,
+          "precision": 0.8343,
+          "recall": 0.918,
+          "f1": 0.8742,
+          "accuracy": 0.9153,
+          "threshold": 0.5
+        }
+      }
+    },
+    "plain@val_threshold": {
+      "overall": {
+        "iou": 0.7342,
+        "precision": 0.826,
+        "recall": 0.8685,
+        "f1": 0.8467,
+        "accuracy": 0.9533,
+        "threshold": 0.48
+      },
+      "per_group": {
+        "austin": {
+          "iou": 0.7155,
+          "precision": 0.8608,
+          "recall": 0.8092,
+          "f1": 0.8342,
+          "accuracy": 0.9504,
+          "threshold": 0.48
+        },
+        "chicago": {
+          "iou": 0.7351,
+          "precision": 0.8185,
+          "recall": 0.8783,
+          "f1": 0.8473,
+          "accuracy": 0.9376,
+          "threshold": 0.48
+        },
+        "kitsap": {
+          "iou": 0.5006,
+          "precision": 0.6671,
+          "recall": 0.6672,
+          "f1": 0.6672,
+          "accuracy": 0.9702,
+          "threshold": 0.48
+        },
+        "tyrol-w": {
+          "iou": 0.7736,
+          "precision": 0.8924,
+          "recall": 0.8532,
+          "f1": 0.8724,
+          "accuracy": 0.9937,
+          "threshold": 0.48
+        },
+        "vienna": {
+          "iou": 0.7759,
+          "precision": 0.8319,
+          "recall": 0.9203,
+          "f1": 0.8738,
+          "accuracy": 0.9148,
+          "threshold": 0.48
+        }
+      }
+    },
+    "tta@0.5": {
+      "overall": {
+        "iou": 0.7454,
+        "precision": 0.8385,
+        "recall": 0.8703,
+        "f1": 0.8541,
+        "accuracy": 0.9559,
+        "threshold": 0.5
+      },
+      "per_group": {
+        "austin": {
+          "iou": 0.7291,
+          "precision": 0.8755,
+          "recall": 0.8135,
+          "f1": 0.8433,
+          "accuracy": 0.9534,
+          "threshold": 0.5
+        },
+        "chicago": {
+          "iou": 0.7421,
+          "precision": 0.8286,
+          "recall": 0.8766,
+          "f1": 0.8519,
+          "accuracy": 0.9399,
+          "threshold": 0.5
+        },
+        "kitsap": {
+          "iou": 0.5227,
+          "precision": 0.7044,
+          "recall": 0.6695,
+          "f1": 0.6865,
+          "accuracy": 0.9726,
+          "threshold": 0.5
+        },
+        "tyrol-w": {
+          "iou": 0.7806,
+          "precision": 0.8956,
+          "recall": 0.8587,
+          "f1": 0.8768,
+          "accuracy": 0.9939,
+          "threshold": 0.5
+        },
+        "vienna": {
+          "iou": 0.7862,
+          "precision": 0.8416,
+          "recall": 0.9227,
+          "f1": 0.8803,
+          "accuracy": 0.9195,
+          "threshold": 0.5
+        }
+      }
+    },
+    "tta@val_threshold": {
+      "overall": {
+        "iou": 0.7454,
+        "precision": 0.8385,
+        "recall": 0.8703,
+        "f1": 0.8541,
+        "accuracy": 0.9559,
+        "threshold": 0.5
+      },
+      "per_group": {
+        "austin": {
+          "iou": 0.7291,
+          "precision": 0.8755,
+          "recall": 0.8135,
+          "f1": 0.8433,
+          "accuracy": 0.9534,
+          "threshold": 0.5
+        },
+        "chicago": {
+          "iou": 0.7421,
+          "precision": 0.8286,
+          "recall": 0.8766,
+          "f1": 0.8519,
+          "accuracy": 0.9399,
+          "threshold": 0.5
+        },
+        "kitsap": {
+          "iou": 0.5227,
+          "precision": 0.7044,
+          "recall": 0.6695,
+          "f1": 0.6865,
+          "accuracy": 0.9726,
+          "threshold": 0.5
+        },
+        "tyrol-w": {
+          "iou": 0.7806,
+          "precision": 0.8956,
+          "recall": 0.8587,
+          "f1": 0.8768,
+          "accuracy": 0.9939,
+          "threshold": 0.5
+        },
+        "vienna": {
+          "iou": 0.7862,
+          "precision": 0.8416,
+          "recall": 0.9227,
+          "f1": 0.8803,
+          "accuracy": 0.9195,
+          "threshold": 0.5
+        }
+      }
+    }
+  },
+  "test_pr_curve_tta": [
+    {
+      "iou": 0.4968,
+      "precision": 0.5013,
+      "recall": 0.982,
+      "f1": 0.6638,
+      "accuracy": 0.8524,
+      "threshold": 0.01
+    },
+    {
+      "iou": 0.6497,
+      "precision": 0.6719,
+      "recall": 0.9517,
+      "f1": 0.7877,
+      "accuracy": 0.9239,
+      "threshold": 0.06
+    },
+    {
+      "iou": 0.687,
+      "precision": 0.7199,
+      "recall": 0.9377,
+      "f1": 0.8145,
+      "accuracy": 0.9366,
+      "threshold": 0.11
+    },
+    {
+      "iou": 0.7058,
+      "precision": 0.7471,
+      "recall": 0.9274,
+      "f1": 0.8276,
+      "accuracy": 0.9426,
+      "threshold": 0.16
+    },
+    {
+      "iou": 0.7184,
+      "precision": 0.7673,
+      "recall": 0.9186,
+      "f1": 0.8361,
+      "accuracy": 0.9466,
+      "threshold": 0.21
+    },
+    {
+      "iou": 0.7276,
+      "precision": 0.784,
+      "recall": 0.9101,
+      "f1": 0.8423,
+      "accuracy": 0.9494,
+      "threshold": 0.26
+    },
+    {
+      "iou": 0.7341,
+      "precision": 0.7977,
+      "recall": 0.902,
+      "f1": 0.8467,
+      "accuracy": 0.9515,
+      "threshold": 0.31
+    },
+    {
+      "iou": 0.7387,
+      "precision": 0.8095,
+      "recall": 0.8941,
+      "f1": 0.8497,
+      "accuracy": 0.9531,
+      "threshold": 0.36
+    },
+    {
+      "iou": 0.742,
+      "precision": 0.8203,
+      "recall": 0.886,
+      "f1": 0.8519,
+      "accuracy": 0.9543,
+      "threshold": 0.41
+    },
+    {
+      "iou": 0.7444,
+      "precision": 0.8306,
+      "recall": 0.8776,
+      "f1": 0.8535,
+      "accuracy": 0.9553,
+      "threshold": 0.46
+    },
+    {
+      "iou": 0.7454,
+      "precision": 0.8404,
+      "recall": 0.8684,
+      "f1": 0.8541,
+      "accuracy": 0.956,
+      "threshold": 0.51
+    },
+    {
+      "iou": 0.745,
+      "precision": 0.8494,
+      "recall": 0.8585,
+      "f1": 0.8539,
+      "accuracy": 0.9564,
+      "threshold": 0.56
+    },
+    {
+      "iou": 0.7436,
+      "precision": 0.8581,
+      "recall": 0.8478,
+      "f1": 0.8529,
+      "accuracy": 0.9566,
+      "threshold": 0.61
+    },
+    {
+      "iou": 0.7408,
+      "precision": 0.8669,
+      "recall": 0.8359,
+      "f1": 0.8511,
+      "accuracy": 0.9566,
+      "threshold": 0.66
+    },
+    {
+      "iou": 0.7362,
+      "precision": 0.8762,
+      "recall": 0.8217,
+      "f1": 0.8481,
+      "accuracy": 0.9563,
+      "threshold": 0.71
+    },
+    {
+      "iou": 0.7289,
+      "precision": 0.886,
+      "recall": 0.8043,
+      "f1": 0.8432,
+      "accuracy": 0.9556,
+      "threshold": 0.76
+    },
+    {
+      "iou": 0.7177,
+      "precision": 0.8968,
+      "recall": 0.7823,
+      "f1": 0.8357,
+      "accuracy": 0.9543,
+      "threshold": 0.81
+    },
+    {
+      "iou": 0.699,
+      "precision": 0.9095,
+      "recall": 0.7512,
+      "f1": 0.8228,
+      "accuracy": 0.952,
+      "threshold": 0.86
+    },
+    {
+      "iou": 0.662,
+      "precision": 0.9254,
+      "recall": 0.6993,
+      "f1": 0.7966,
+      "accuracy": 0.947,
+      "threshold": 0.91
+    },
+    {
+      "iou": 0.5665,
+      "precision": 0.9483,
+      "recall": 0.5846,
+      "f1": 0.7233,
+      "accuracy": 0.9336,
+      "threshold": 0.96
+    }
+  ],
+  "seconds_per_megapixel": {
+    "plain": 0.1248,
+    "tta": 0.4754
+  }
+}

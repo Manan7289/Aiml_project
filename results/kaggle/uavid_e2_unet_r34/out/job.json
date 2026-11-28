@@ -1,0 +1,4 @@
+{
+  "kind": "train_eval",
+  "exp": "uavid_e2_unet_r34"
+}

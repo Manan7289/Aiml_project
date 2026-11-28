@@ -1,0 +1,6 @@
+{
+  "checkpoint": "models/baseline/uavid_unet.pt",
+  "patches": 420,
+  "metric": 0.6819675637223139,
+  "reported": 0.6819742587205763
+}

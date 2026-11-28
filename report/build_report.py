@@ -1,0 +1,607 @@
+"""Fill the Bennett CSET312 mini-project template with this project's content and results.
+
+    python report/build_report.py          -> report/CadastraAI_Mini_Project_Report.docx
+
+Reads: report/details.json (names etc.), results/kaggle/**/results.json + history.json,
+results/figures/*.png, report/figures/*.png. Numbers that are not available yet print
+as [pending], so the report can be rebuilt as soon as more runs finish.
+Open the result in Word and accept "update fields" to fill the contents and lists.
+"""
+import copy
+import json
+import sys
+from pathlib import Path
+
+from docx import Document
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+from docx.shared import Inches, Pt
+
+ROOT = Path(__file__).resolve().parent.parent
+REP = ROOT / "report"
+TEMPLATE = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(r"D:\Desktop_Archive\hackathon\cadastraai\Mini_Project_Report_Template.docx")
+OUT = REP / "CadastraAI_Mini_Project_Report.docx"
+D = json.loads((REP / "details.json").read_text(encoding="utf-8"))
+PENDING = "[pending]"
+
+
+# ------------------------------------------------------------------ results access
+def load_results():
+    out = {}
+    for rj in sorted((ROOT / "results" / "kaggle").glob("**/results.json")):
+        r = json.loads(rj.read_text())
+        key = rj.parent.name
+        h = rj.parent / "history.json"
+        out[key] = {"r": r, "h": json.loads(h.read_text()) if h.exists() else None}
+    return out
+
+
+RS = load_results()
+
+
+def g(key, *path, fmt="{:.3f}"):
+    """Nested lookup into results[key]['r'] -> formatted string, or [pending]."""
+    v = RS.get(key, {}).get("r")
+    for p in path:
+        if not isinstance(v, dict) or p not in v:
+            return PENDING
+        v = v[p]
+    if isinstance(v, (int, float)):
+        return fmt.format(v)
+    return str(v)
+
+
+def num(key, *path):
+    v = RS.get(key, {}).get("r")
+    for p in path:
+        if not isinstance(v, dict) or p not in v:
+            return None
+        v = v[p]
+    return v if isinstance(v, (int, float)) else None
+
+
+BEST = json.loads((ROOT / "results" / "best_models.json").read_text()) if (ROOT / "results" / "best_models.json").exists() else {}
+BI = "inria_" + BEST["inria"] if "inria" in BEST else "inria_e2_unet_r34"
+BU = "uavid_" + BEST["uavid"] if "uavid" in BEST else "uavid_e2_unet_r34"
+E1I, E1U = "inria_e1_hackathon_unet_r34", "uavid_e1_hackathon_unet_r34"
+E0I, E0U = "inria_e0_random_forest", "uavid_e0_random_forest"
+I_BEST = ("test", "tta@val_threshold", "overall")
+I_PLAIN = ("test", "plain@0.5", "overall")
+U_BEST = ("test", "tta", "overall")
+U_PLAIN = ("test", "plain", "overall")
+
+
+def delta(a, b):
+    if a is None or b is None:
+        return PENDING
+    return f"{a - b:+.3f}"
+
+
+# like for like: both with TTA (+ val-tuned threshold for buildings), and both without
+i_new, i_old = num(BI, *I_BEST, "iou"), num(E1I, *I_BEST, "iou")
+u_new, u_old = num(BU, *U_BEST, "miou"), num(E1U, *U_BEST, "miou")
+i_new_p, i_old_p = num(BI, *I_PLAIN, "iou"), num(E1I, *I_PLAIN, "iou")
+u_new_p, u_old_p = num(BU, *U_PLAIN, "miou"), num(E1U, *U_PLAIN, "miou")
+
+
+# ------------------------------------------------------------------ docx helpers
+def set_text(p, text):
+    """Replace a paragraph's text but keep its first run's formatting."""
+    runs = p.runs
+    if not runs:
+        p.add_run(text)
+        return
+    runs[0].text = text
+    for r in runs[1:]:
+        r._element.getparent().remove(r._element)
+
+
+def remove(p):
+    p._element.getparent().remove(p._element)
+
+
+def field_run(paragraph, instr, placeholder):
+    fld = OxmlElement("w:fldSimple")
+    fld.set(qn("w:instr"), instr)
+    r = OxmlElement("w:r")
+    t = OxmlElement("w:t")
+    t.text = placeholder
+    t.set(qn("xml:space"), "preserve")
+    r.append(t)
+    fld.append(r)
+    paragraph._p.append(fld)
+
+
+def insert_after(anchor, new_par):
+    anchor._p.addnext(new_par._p)
+    return new_par
+
+
+doc = Document(TEMPLATE)
+P = doc.paragraphs
+STY = {s.name for s in doc.styles}
+BODY = "Body Double Space 0.5 First Line"
+
+# ------------------------------------------------------------------ front matter
+set_text(P[0], D["title"])
+for i, s in zip((5, 6, 7), D["students"]):
+    set_text(P[i], f"{s['name']} ({s['enroll']})")
+set_text(P[19], D["date"])
+set_text(P[23], f"I/We hereby declare that the work which is being presented in the report entitled "
+                f"“{D.get('title_display', D['title'])}”, is an authentic record of my/our own work carried out during the period "
+                f"from {D['period']} at School of Computer Science Engineering and Technology, Bennett University Greater Noida.")
+for (ni, ei), s in zip(((29, 30), (31, 32), (33, 34)), D["students"]):
+    set_text(P[ni], s["name"])
+    set_text(P[ei], f"(Enroll. No. {s['enroll']})")
+set_text(P[42], f"I/We would like to take this opportunity to express my/our deepest gratitude to my/our mentor, "
+                f"{D['mentor']}, for guiding, supporting, and helping me/us in every possible way. We also thank the "
+                f"Smart India Hackathon 2026 organisers for problem statement 26012, which started this work, and "
+                f"Kaggle for the free GPU time used to train the models. Any errors that remain are our own.")
+names = D["students"]
+set_text(P[47], names[0]["name"]); set_text(P[48], f"(Enroll. No. {names[0]['enroll']})")
+set_text(P[50], names[1]["name"]); set_text(P[51], f"(Enroll. No. {names[1]['enroll']})")
+extra = copy.deepcopy(P[50]._p); P[51]._p.addnext(extra)
+extra2 = copy.deepcopy(P[51]._p); extra.addnext(extra2)
+from docx.text.paragraph import Paragraph  # noqa: E402
+set_text(Paragraph(extra, P[50]._parent), names[2]["name"])
+set_text(Paragraph(extra2, P[51]._parent), f"(Enroll. No. {names[2]['enroll']})")
+
+# table of contents: replace the static sample entries with a real TOC field
+set_text(P[66], "Right-click the contents below and choose Update Field (or press F9) to refresh page numbers.")
+for i in range(68, 95):
+    remove(P[i])
+for child in list(P[67]._p):  # the template's sample TOC line holds a hyperlink, not plain runs
+    if child.tag != qn("w:pPr"):
+        P[67]._p.remove(child)
+field_run(P[67], 'TOC \\h \\z \\t "GS1,1,GS2,2,GS3,3,GS - Major Heading,1"', "Table of contents: update field to show.")
+for i in (98, 99):
+    remove(P[i])
+set_text(P[97], "")
+field_run(P[97], 'TOC \\h \\z \\c "Table"', "List of tables: update field to show.")
+set_text(P[102], "")
+for i in (104, 105, 106):
+    remove(P[i])
+field_run(P[102], 'TOC \\h \\z \\c "Figure"', "List of figures: update field to show.")
+
+ABBR = [("AI / ML", "Artificial Intelligence / Machine Learning"), ("CNN", "Convolutional Neural Network"),
+        ("CPU / GPU", "Central / Graphics Processing Unit"), ("EMA", "Exponential Moving Average (of model weights)"),
+        ("F1", "Harmonic mean of precision and recall"), ("GSD", "Ground Sampling Distance (metres per pixel)"),
+        ("IoU", "Intersection over Union (Jaccard index)"), ("mIoU", "Mean IoU over classes"),
+        ("RF", "Random Forest"), ("SIH", "Smart India Hackathon"), ("TTA", "Test-Time Augmentation"),
+        ("UAV", "Unmanned Aerial Vehicle (drone)")]
+# abbreviations: a borderless two-column table instead of tab-aligned lines
+for i in (114, 116, 117, 118):
+    remove(P[i])
+set_text(P[115], "")
+abbr_t = doc.add_table(rows=len(ABBR) + 1, cols=2)
+for j, h in enumerate(("Abbreviation", "Explanation")):
+    abbr_t.cell(0, j).text = h
+    abbr_t.cell(0, j).paragraphs[0].runs[0].font.bold = True
+for i, (a, e) in enumerate(ABBR, 1):
+    abbr_t.cell(i, 0).text, abbr_t.cell(i, 1).text = a, e
+for row in abbr_t.rows:
+    row.cells[0].width, row.cells[1].width = Inches(1.6), Inches(4.4)
+P[115]._p.addnext(abbr_t._tbl)
+
+ABSTRACT = (
+    "Land records in India are still largely produced by hand: surveyors trace buildings, roads and plot boundaries "
+    "on drone or satellite images, which is slow and error-prone. CadastraAI, built for Smart India Hackathon 2026 "
+    "(problem statement 26012), automates the first step of this work with deep learning: it finds every building "
+    "footprint in an aerial image and labels every pixel of a drone image as building, road, tree, vegetation, car, "
+    "person or clutter. This report studies the machine-learning core of that system as an AI/ML course project. "
+    "We rebuilt the data pipeline so that models are scored on held-out test sets that no model ever trained on "
+    "(25 unseen tiles of the Inria Aerial Image Labeling benchmark, and the 150-frame official test split of UAVid), "
+    "and compared five approaches under identical conditions: a classical Random Forest on hand-made pixel features "
+    "(E0), the original hackathon U-Net (E1), a U-Net with a new training pipeline - random zoomed and rotated crops, "
+    "colour and blur augmentation, rare-class sampling, warm-up and cosine learning-rate schedule, weight averaging "
+    "(E2) - a transformer-based SegFormer-B2 (E3), and the best of these with test-time augmentation and a decision "
+    f"threshold tuned on validation data (E4). On building extraction the best model reaches a test IoU of {g(BI, *I_BEST, 'iou')} "
+    f"against {g(E1I, *I_BEST, 'iou')} for the hackathon model under the same test-time settings and "
+    f"{g(E0I, 'test', 'plain@val_threshold', 'overall', 'iou')} for the Random Forest. "
+    f"On the 8-class drone scenes it reaches a test mIoU of {g(BU, *U_BEST, 'miou')} against {g(E1U, *U_BEST, 'miou')} "
+    f"and {g(E0U, *U_PLAIN, 'miou')}, with the largest gains on people and parked cars. The study also found and fixed a bug in the original inference code that faded "
+    "predictions to zero along every image border. All training runs on free Kaggle GPUs; inference runs on a laptop "
+    "CPU in a live demo that compares the old and new models side by side on any uploaded image.")
+set_text(P[139], ABSTRACT)
+
+# ------------------------------------------------------------------ remove the template body
+body = doc.element.body
+start = P[142]._p
+kill, on = [], False
+for el in list(body):
+    if el is start:
+        on = True
+    if on and el.tag != qn("w:sectPr"):
+        kill.append(el)
+for el in kill:
+    body.remove(el)
+
+# ------------------------------------------------------------------ body writers
+fig_n, tab_n = [0], [0]
+
+
+def para(text, style=BODY):
+    p = doc.add_paragraph(style=style if style in STY else None)
+    p.add_run(text)
+    return p
+
+
+def h1(t): return para(t, "GS1")
+def h2(t): return para(t, "GS2")
+def h3(t): return para(t, "GS3")
+
+
+def bullets(items):
+    for it in items:
+        para(it, "Bullets")
+
+
+def caption(kind, text):
+    ctr = fig_n if kind == "Figure" else tab_n
+    ctr[0] += 1
+    p = doc.add_paragraph(style="Caption")
+    p.add_run(f"{kind} ")
+    field_run(p, f"SEQ {kind} \\* ARABIC", str(ctr[0]))
+    p.add_run(f": {text}")
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    return p
+
+
+def figure(path, text, width=6.0):
+    path = Path(path)
+    if not path.exists():
+        para(f"[Figure pending: {path.name} is produced once the Kaggle runs finish.]")
+        return
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.add_run().add_picture(str(path), width=Inches(width))
+    caption("Figure", text)
+
+
+def table(rows, text, widths=None):
+    caption("Table", text)
+    t = doc.add_table(rows=len(rows), cols=len(rows[0]))
+    if "Table Grid" in STY:
+        t.style = "Table Grid"
+    for i, row in enumerate(rows):
+        for j, v in enumerate(row):
+            c = t.cell(i, j)
+            c.text = str(v)
+            for pp in c.paragraphs:
+                for r in pp.runs:
+                    r.font.size = Pt(9.5)
+                    r.font.bold = i == 0
+            if widths:
+                c.width = Inches(widths[j])
+    doc.add_paragraph()
+    return t
+
+
+def code(text):
+    for line in text.strip("\n").splitlines():
+        p = doc.add_paragraph()
+        r = p.add_run(line if line else " ")
+        r.font.name = "Consolas"
+        r.font.size = Pt(8.5)
+        p.paragraph_format.space_after = Pt(0)
+        p.paragraph_format.space_before = Pt(0)
+    doc.add_paragraph()
+
+
+F = ROOT / "results" / "figures"
+DG = REP / "figures"
+
+# ================================================================== 1 INTRODUCTION
+h1("Introduction")
+para("Every property tax bill, building permit and land dispute in India depends on an accurate map of who owns "
+     "which piece of land and what stands on it. The SVAMITVA scheme, launched by the Ministry of Panchayati Raj in "
+     "2020, is surveying inhabited village land with drones so that owners can receive legal property cards [13]. "
+     "Cities face the same need for urban cadastral maps. The drone flights are fast; the slow part is turning the "
+     "images into maps, because building outlines, roads and boundaries are still mostly traced by hand.")
+para("Semantic segmentation - assigning a class to every pixel of an image - is the machine-learning task that fits "
+     "this work. Convolutional networks such as the U-Net [1] and, more recently, vision transformers such as "
+     "SegFormer [3] have made it accurate enough for mapping, and public benchmarks such as Inria Aerial Image "
+     "Labeling [4] and UAVid [5] make it possible to measure that accuracy honestly.")
+para("CadastraAI began as our Smart India Hackathon 2026 entry for problem statement 26012, \"AI-based automated "
+     "urban parcel mapping and cadastral feature extraction from drone imagery\". The hackathon system is a complete "
+     "web GIS: upload a drone orthophoto, and it extracts buildings, roads and parcels, checks them and exports them "
+     "for land records. This course project takes the machine-learning heart of that system - the models that find "
+     "buildings and classify land cover - and studies it properly: fair test sets, a classical baseline, controlled "
+     "experiments, and an analysis of what helped and what did not.")
+bullets(["Building footprint extraction from nadir aerial images (binary segmentation, Inria benchmark).",
+         "Land-cover classification of oblique drone images into 8 classes (UAVid benchmark).",
+         "A live demo that runs both on a laptop, comparing the hackathon models with the retrained ones."])
+h2("Problem Statement")
+para("Given an aerial or drone image, produce for every pixel whether it belongs to a building (and, for drone "
+     "street scenes, which of 8 land-cover classes it belongs to) accurately enough to support cadastral mapping, "
+     "using only free compute. The hackathon models reported validation scores (IoU 0.740 for buildings, mIoU 0.682 "
+     "for drone scenes), but those numbers came from the same images used to choose the best training epoch, "
+     "the building validation set had most building-free patches removed, and no simpler baseline was measured. "
+     "So it was not known how good the models really are on unseen images, or which design choices matter.")
+
+# ================================================================== 2 BACKGROUND
+h1("Background Research")
+h2("Goals and Objectives")
+table([["Goal", "Objective (measurable)", "Status"],
+       ["Honest evaluation", "Held-out test sets by whole tile / flight; threshold chosen on validation only", "Done"],
+       ["Classical vs deep learning", "Score a Random Forest on the same test sets as the CNNs", "Done" if E0I in RS else "In progress"],
+       ["Better building model", f"Raise test IoU over the hackathon model (E1 {g(E1I, *I_BEST, 'iou')}, same settings)", f"E4 {g(BI, *I_BEST, 'iou')}"],
+       ["Better drone-scene model", f"Raise test mIoU over E1 ({g(E1U, *U_BEST, 'miou')}, same settings), esp. rare classes", f"E4 {g(BU, *U_BEST, 'miou')}"],
+       ["Compare architectures", "CNN (U-Net ResNet-34) vs transformer (SegFormer-B2) under one pipeline", "See 3.7"],
+       ["Usable on a laptop", "Demo runs offline on CPU; a 1024 x 1024 px image (about 0.3 km x 0.3 km) in under 10 s",
+        "U-Net 4.7 s, SegFormer 6.8 s"],
+       ["Reproducible", "Seeds, configs in code, unit tests, every number traceable to a results file", "Done"]],
+      "Goals and objectives", widths=[1.5, 3.4, 1.2])
+h2("Literature Review & Project Feasibility")
+para("Fully convolutional networks. Long et al. [7] showed that a classification CNN can be turned into a "
+     "pixel-labelling network by replacing its final layers with convolutions and upsampling, which made end-to-end "
+     "semantic segmentation practical. Every model in this study descends from this idea.")
+para("U-Net. Ronneberger et al. [1] added a symmetric decoder with skip connections that copy fine detail from the "
+     "encoder to the decoder. The skips are why U-Nets draw sharp object boundaries - important for building "
+     "outlines, where a one-metre error changes a plot's area. Our E1 and E2 models are U-Nets.")
+para("Residual encoders and transfer learning. He et al. [2] introduced residual connections, which allow deep "
+     "networks to train reliably. A ResNet-34 pretrained on ImageNet is the encoder of our U-Nets: starting from "
+     "pretrained features rather than random weights is what lets a few thousand training images suffice.")
+para("DeepLab. Chen et al. [16] combined atrous (dilated) convolutions with an encoder-decoder to capture context at "
+     "several scales. It is the main CNN alternative to U-Net in remote sensing; we chose U-Net for its sharper "
+     "boundaries and lighter weight on a laptop CPU.")
+para("Transformers for segmentation. SegFormer [3] uses a hierarchical vision transformer encoder (MiT) whose "
+     "self-attention lets every part of the image inform every other, with a very light all-MLP decoder. Its wider "
+     "context should help with long thin roads and with telling roofs from paved yards. E3 tests this.")
+para("Benchmarks. The Inria Aerial Image Labeling dataset [4] was built to ask whether building detectors generalise "
+     "to cities they have not seen: 0.3 m imagery of ten cities, with public labels for five. UAVid [5] provides 4K "
+     "oblique drone video frames of street scenes with 8 classes, split by flight. Both score with IoU.")
+para("Classical machine learning. Random Forests [6] - ensembles of decision trees on hand-designed features - were "
+     "the standard tool for land-cover mapping before deep learning, and the hackathon prototype started with one. "
+     "They are fast and explainable but see only a few numbers per pixel, not shapes.")
+para("Losses and optimisation. Dice loss, popularised for segmentation by Milletari et al. [8], scores overlap "
+     "directly and copes with class imbalance; we combine it with cross-entropy. AdamW [9] decouples weight decay "
+     "from the gradient step, and cosine learning-rate decay [10] is a robust schedule. Averaging weights over "
+     "training steps (an exponential moving average, as in mean-teacher models [11]) gives a smoother, usually "
+     "better final model.")
+para("Cadastral mapping from UAVs. Crommelinck et al. [12] reviewed automatic feature extraction for UAV-based "
+     "cadastral mapping and concluded that boundary and building extraction are feasible but rarely evaluated "
+     "consistently - the gap this study addresses for our own models.")
+para("Feasibility. All data is public (Inria and UAVid are free for research). Training needs a GPU, which Kaggle "
+     "provides free (about 30 hours a week per account, T4 GPUs). Inference needs only a CPU. The software stack is "
+     "open source: PyTorch [15], segmentation-models-pytorch [14], scikit-learn, OpenCV and Gradio.")
+
+# ================================================================== 3 METHODOLOGY
+h1("Methodology")
+h2("Proposed System Overview")
+para("The ML system has three parts that share one code base (the ml/ package): a data and training pipeline that "
+     "runs on Kaggle GPUs, an evaluation harness that scores any model on held-out test images, and a demo that runs "
+     "the trained models on a laptop. Each experiment is a named configuration in ml/configs.py, so changing one "
+     "idea at a time is a one-line change and every result can be traced to exact settings.")
+figure(DG / "diagram_workflow.png", "End-to-end workflow of the ML system", 6.3)
+h2("Users and Roles")
+bullets(["Surveyor / land-records official: uploads an aerial or drone image in the demo, reads the building map, "
+         "building count and built-up area, and the land-cover shares; compares the old and new model.",
+         "ML engineer (the project team): prepares data splits, launches training on Kaggle, evaluates on the test "
+         "sets, and publishes the checkpoint and results that the demo then uses.",
+         "Reviewer (teacher): reads the results tables, inspects the per-city / per-class breakdowns and failure cases."])
+h2("Detailed Workflow")
+bullets(["Data. Images are downloaded from the public Hugging Face mirrors of Inria and UAVid and split by whole tile "
+         "(Inria) or whole flight (UAVid), so no part of a test image is ever seen in training (Figure 3).",
+         "Sampling. Each training sample is a fresh 512 x 512 crop at a random place, zoom (0.7-1.4x), angle and colour, "
+         "with half the crops centred on a building (Inria) or a rare class such as people and cars (UAVid).",
+         "Training. Pretrained encoder at a quarter of the decoder's learning rate; AdamW; 400-step warm-up then cosine "
+         "decay; mixed precision; gradient clipping; an EMA of the weights is evaluated every 1000 steps on the "
+         "validation set and the best is kept.",
+         "Inference. Large images are covered by overlapping 512 px windows blended with a cosine weight; test-time "
+         "augmentation averages predictions over flipped copies.",
+         "Evaluation. Thresholds are tuned on validation only; the test set is scored once per model. Results are "
+         "written to JSON and turned into the tables and figures of this report by ml/report.py."])
+figure(DG / "diagram_splits.png", "Train / validation / test splits (by whole tile and whole flight)", 6.2)
+h2("Design Diagrams")
+h3("Use-case Diagrams")
+figure(DG / "diagram_usecase.png", "Use-case diagram", 5.6)
+h3("Class Diagrams")
+figure(DG / "diagram_classes.png", "Main modules and classes of the ml package", 6.3)
+h3("ER Diagrams")
+para("The system has no database. Its persistent data are files: image tiles and label masks (one mask per image, "
+     "same name), checkpoints (one per experiment, holding architecture, encoder, class names and weights), and "
+     "results files (one per experiment and split, holding scores per city or class). Figure 3 shows how images "
+     "relate to splits; each results file references exactly one checkpoint and one split.")
+h2("User Interface")
+h3("User Description and Mockup")
+para("The demo (demo/app.py, built with Gradio) has two tabs. \"Try it\" takes an image upload or one of the bundled "
+     "sample images that no model trained on, two model choices (left and right), the image's ground resolution and "
+     "an optional test-time-augmentation switch. It shows both models' predictions overlaid on the image with "
+     "building counts and area or class shares. \"Results\" shows the tables and figures of Section 3.7.")
+figure(REP / "figures" / "demo_screenshot.png", "Demo output: hackathon model and retrained model on an image not used for training", 6.2)
+
+h2("System Implementation")
+para("Data. Inria: 5000 x 5000 px tiles at 0.3 m/px from Austin, Chicago, Kitsap, West Tyrol and Vienna. Tiles 1-2 "
+     "of each city are validation, 9-13 test (25 tiles never seen by any model, including the hackathon one, "
+     "which trained on tiles 3-8), and 3-8 plus 14-21 training (70 tiles; the hackathon model used 30). UAVid: the "
+     "official splits - 200 training frames from 20 flights (the hackathon model used every second frame), 70 "
+     "validation frames from 7 flights and 150 test frames from 15 flights - halved to 1920 x 1080 px as before.")
+table([["Exp", "Model", "What changes", "Purpose"],
+       ["E0", "Random Forest, 100 trees", "Hand-made features: RGB, HSV, texture, blurred context", "Classical-ML baseline"],
+       ["E1", "U-Net ResNet-34 (hackathon)", "Original weights, re-scored on the new test sets", "Starting point"],
+       ["E2", "U-Net ResNet-34", "New sampling, augmentation, schedule, EMA; more training data", "Effect of the pipeline"],
+       ["E3", "SegFormer MiT-B2", "Transformer encoder, same pipeline as E2", "CNN vs transformer"],
+       ["E4", "Best of E2/E3", "+ test-time augmentation, threshold tuned on validation", "Final model"]],
+      "The experiments", widths=[0.5, 1.7, 2.5, 1.5])
+para("Losses. Buildings: binary cross-entropy plus Dice. Drone scenes: cross-entropy with class weights proportional "
+     "to 1/sqrt(class frequency) plus Dice over the classes present. Pixels outside the image after rotation are "
+     "marked \"ignore\" and do not count.")
+para("Metrics. IoU = TP / (TP + FP + FN), computed over all test pixels pooled. Precision, recall and F1 are reported "
+     "for buildings so it is visible whether a model misses buildings or invents them; per-class IoU and a confusion "
+     "matrix for drone scenes. Probabilities are stored as a 100-bin histogram, so the score at any threshold can be "
+     "read off afterwards; the threshold with the best validation IoU is then applied unchanged to test.")
+h3("Algorithms/ Pseudo Code")
+para("Training (ml/train.py):", BODY)
+code("""
+load train and validation images for the task
+model <- U-Net or SegFormer with ImageNet-pretrained encoder
+ema   <- copy of model                         # exponential moving average of weights
+for step = 1 .. N:
+    batch <- B random crops: pick image, centre (rare class with p = 0.5), zoom, angle,
+             flips, colour jitter, blur / noise
+    loss  <- CE(model(batch), labels) + Dice(model(batch), labels)   # ignore padded pixels
+    update model with AdamW; lr <- warm-up then cosine decay; clip gradient norm to 1
+    ema   <- 0.998 * ema + 0.002 * model
+    every 1000 steps:
+        score ema on all validation images (sliding window)
+        if best so far: save ema as best.pt
+        save last.pt (model, ema, optimiser) so the run can resume
+""")
+para("Sliding-window inference (ml/infer.py):", BODY)
+code("""
+w <- cosine taper 512 x 512, floored at 0.02           # edges count less, never zero
+for each 512 px window, stride 256, covering the image:
+    p <- mean over flips f in {none, h, v, hv} of f^-1( softmax(model(f(window))) )
+    acc[window] += p * w ;  weight[window] += w
+prob <- acc / weight ;  label <- argmax(prob)  or  prob >= threshold (buildings)
+""")
+para("Bug found during this work. The hackathon inference used a pure cosine (Hann) taper, which is about 1e-8 at "
+     "a window's corners, and divided by max(weight, 1e-6). Along the image border, covered by only one window, the "
+     "weight fell below 1e-6, so predictions there were shrunk towards zero: buildings on the edge of every image "
+     "were under-detected. Flooring the taper at 0.02 fixes it; a unit test now checks that a constant prediction "
+     "comes out constant everywhere.")
+h3("Source Code with Documentation")
+table([["File", "Role"],
+       ["ml/data/inria.py, ml/data/uavid.py", "Dataset download, splits by tile / flight, loading"],
+       ["ml/data/augment.py, ml/data/dataset.py", "Random affine crops, colour / blur augmentation, rare-class centring"],
+       ["ml/models.py, ml/losses.py", "U-Net / SegFormer construction, checkpoints; BCE+Dice, CE+Dice"],
+       ["ml/train.py, ml/configs.py", "Training loop (AdamW, cosine, EMA, AMP, resume); all experiment settings"],
+       ["ml/infer.py, ml/metrics.py, ml/evaluate.py", "Sliding-window inference + TTA; IoU / F1 / confusion; test scoring"],
+       ["ml/classical.py", "E0 Random Forest baseline"],
+       ["kaggle/push.py, kaggle/job.py", "Packages the code into a Kaggle GPU job, fetches the outputs"],
+       ["ml/report.py, report/*.py", "Results tables and figures; this report"],
+       ["demo/app.py", "Gradio live demo"],
+       ["tests/test_ml.py", "17 unit tests: splits, metrics, losses, augmentation, inference, models"]],
+      "Source files", widths=[2.6, 3.6])
+para("Example - the metric that every result in this report rests on (ml/metrics.py):", BODY)
+code("""
+class BinaryStats:
+    def update(self, prob, target):              # target: 0 / 1 / 255 (ignore)
+        valid = target != IGNORE
+        b = (prob[valid] * 100).long().clamp_(0, 99)
+        t = target[valid] == 1
+        self.pos += bincount(b[t]);  self.neg += bincount(b[~t])
+    def counts(self, threshold):                 # pixels with p >= threshold are 'building'
+        k = round(threshold * 100)
+        return self.pos[k:].sum(), self.neg[k:].sum(), self.pos[:k].sum(), self.neg[:k].sum()
+    # IoU = TP / (TP + FP + FN)
+""")
+
+h2("Experiments and Results")
+para("All scores below are on the held-out test sets described above. \"TTA\" means the prediction is averaged over "
+     "flipped copies of the image; the tuned threshold was chosen on validation images only.")
+rows = [["Exp", "Model", "IoU", "Precision", "Recall", "F1"]]
+for key, label in ((E0I, "Random Forest"), (E1I, "Hackathon U-Net"), ("inria_e1b_hackathon_colourbiased", "Hackathon U-Net, colour-biased"),
+                   ("inria_e2_unet_r34", "U-Net R34, new pipeline"), ("inria_e3_segformer_b2", "SegFormer-B2")):
+    code_ = {"inria_e1b_hackathon_colourbiased": "E1b"}.get(key, key.split("_")[1].upper()[:2])
+    rows.append([code_, label] + [g(key, *I_PLAIN, m) for m in ("iou", "precision", "recall", "f1")])
+rows.append(["E4", f"Best ({BEST.get('inria', 'pending')}) + TTA + tuned threshold"] + [g(BI, *I_BEST, m) for m in ("iou", "precision", "recall", "f1")])
+table(rows, "Building extraction, Inria test set (25 unseen tiles)", widths=[0.5, 2.6, 0.8, 0.9, 0.8, 0.7])
+rows = [["Exp", "Model", "mIoU", "Pixel accuracy", "Human IoU", "Static car IoU"]]
+for key, label in ((E0U, "Random Forest"), (E1U, "Hackathon U-Net"), ("uavid_e2_unet_r34", "U-Net R34, new pipeline"),
+                   ("uavid_e3_segformer_b2", "SegFormer-B2")):
+    rows.append([key.split("_")[1].upper()[:2], label, g(key, *U_PLAIN, "miou"), g(key, *U_PLAIN, "pixel_accuracy"),
+                 g(key, *U_PLAIN, "per_class_iou", "Human"), g(key, *U_PLAIN, "per_class_iou", "Static Car")])
+rows.append(["E4", f"Best ({BEST.get('uavid', 'pending')}) + TTA", g(BU, *U_BEST, "miou"), g(BU, *U_BEST, "pixel_accuracy"),
+             g(BU, *U_BEST, "per_class_iou", "Human"), g(BU, *U_BEST, "per_class_iou", "Static Car")])
+table(rows, "Drone scene segmentation, UAVid official test set (150 frames)", widths=[0.5, 2.2, 0.8, 1.1, 0.9, 1.0])
+figure(F / "inria_1_test_score.png", "Building extraction: test IoU by experiment")
+figure(F / "uavid_1_test_score.png", "Drone scenes: test mIoU by experiment")
+figure(F / "inria_2_training_curves.png", "Validation IoU during training (buildings)")
+figure(F / "uavid_2_training_curves.png", "Validation mIoU during training (drone scenes)")
+figure(F / "inria_3_breakdown.png", "Test IoU per city: hackathon model vs final model")
+figure(F / "uavid_3_breakdown.png", "Test IoU per class: hackathon model vs final model")
+figure(F / "uavid_4_confusion.png", "Confusion matrix of the final drone-scene model", 4.6)
+figure(F / "inria_5_examples.png", "Examples from unseen test tiles", 6.2)
+figure(F / "uavid_5_examples.png", "Examples from unseen test flights", 6.2)
+h3("Discussion")
+para(f"Deep learning against classical ML. The Random Forest reaches a building IoU of {g(E0I, *I_PLAIN, 'iou')} and a "
+     f"drone-scene mIoU of {g(E0U, *U_PLAIN, 'miou')}; the CNNs are far ahead. A pixel's colour and local texture "
+     "do not say whether it is a roof or a paved yard; the shape and context a CNN sees across 512 px do.")
+para(f"What the new pipeline added. On the same test images and with the same settings, the new building model "
+     f"changes IoU by {delta(i_new_p, i_old_p)} without test-time augmentation and {delta(i_new, i_old)} with it; the "
+     f"drone-scene model changes mIoU by {delta(u_new_p, u_old_p)} and {delta(u_new, u_old)}. Every city and every class "
+     "improves (Figures 10 and 11); the largest gains are on the rare drone classes - people and parked cars - which "
+     "the rare-class sampling targeted, and on Austin (building IoU 0.71 to 0.78).")
+para("Checking the old numbers. Before comparing, we verified the new evaluation code by re-scoring the hackathon "
+     "checkpoints exactly the way their training scripts did: it reproduces their reported validation scores to four "
+     "decimal places (IoU 0.7401, mIoU 0.6820). We had suspected the old building score was inflated because its "
+     "validation patches excluded most empty areas; on full, unfiltered validation tiles the same model scores 0.748, "
+     f"slightly higher, so that suspicion was wrong. The real gap is between validation and unseen test images: "
+     f"{g(E1I, *I_PLAIN, 'iou')} on test for buildings and {g(E1U, *U_PLAIN, 'miou')} for drone scenes, the latter "
+     "well below its validation score, because the test flights show places the model never saw.")
+para("Colour augmentation. An earlier hackathon checkpoint, apparently trained before colour-invariance augmentation "
+     f"was added (E1b), scores {g('inria_e1b_hackathon_colourbiased', *I_PLAIN, 'iou')} against "
+     f"{g(E1I, *I_PLAIN, 'iou')} for E1: a small gain from making the model ignore roof colour, which matters more for "
+     "Indian roofs (concrete, blue metal sheet) than for these benchmark cities.")
+para("CNN against transformer. With the same pipeline, data and almost the same number of parameters (24.4 M for "
+     "the U-Net, 24.7 M for SegFormer-B2), the transformer scores higher on both tasks: building IoU "
+     f"{g('inria_e3_segformer_b2', *I_PLAIN, 'iou')} against {g('inria_e2_unet_r34', *I_PLAIN, 'iou')}, drone mIoU "
+     f"{g('uavid_e3_segformer_b2', *U_PLAIN, 'miou')} against {g('uavid_e2_unet_r34', *U_PLAIN, 'miou')}, with the "
+     f"largest single gain on parked cars ({g('uavid_e2_unet_r34', *U_PLAIN, 'per_class_iou', 'Static Car')} to "
+     f"{g('uavid_e3_segformer_b2', *U_PLAIN, 'per_class_iou', 'Static Car')}), which are told apart from moving cars "
+     "only by context such as a parking bay. Self-attention lets every part of the image inform every other part, "
+     "which a convolution's local window cannot. The price is speed: on a laptop CPU a 1024 x 1024 px image takes "
+     "6.8 s with SegFormer against 4.7 s with the U-Net.")
+para("Limits. Both benchmarks are European or American cities (Inria) or a few Chinese and European streets (UAVid); "
+     "Indian roofs, materials and density differ, so scores on Indian imagery will be lower. The drone-scene model "
+     "is trained on oblique views and does poorly on straight-down images (visible in the demo). Pixel IoU does not "
+     "measure whether touching houses are separated into individual footprints, which cadastral maps need.")
+
+# ================================================================== 4 CONCLUSION
+h1("Conclusion")
+h2("Goals/ Vision")
+para("The goal was to turn the hackathon's models into a measured, explainable machine-learning system: know how "
+     "good it is on images it has never seen, show why deep learning is needed, and improve it with controlled "
+     "changes. The longer-term vision is the full CadastraAI pipeline - buildings, roads, parcels and land use, "
+     "validated and exported to land records - running on survey drone imagery across India.")
+h2("Delivered Solution")
+bullets(["A restructured code base: a single ml/ package for data, training, evaluation and inference, with the "
+         "hackathon demo kept under legacy/ and the full SIH web-GIS application unchanged.",
+         f"Retrained models: buildings test IoU {g(BI, *I_BEST, 'iou')} (hackathon model with the same test-time "
+         f"settings {g(E1I, *I_BEST, 'iou')}); drone scenes test mIoU {g(BU, *U_BEST, 'miou')} "
+         f"(hackathon {g(E1U, *U_BEST, 'miou')}).",
+         "Five-way comparison including a classical Random Forest and a transformer model.",
+         "A fixed inference bug (predictions faded at image borders).",
+         "17 unit tests, reproducible Kaggle jobs, and a live laptop demo."])
+para(D["credits"])
+h2("Remaining Work")
+bullets(["Fine-tune on Indian imagery (e.g. the hand-labelled Indian roofs and the UAVPal Bhopal drone survey used "
+         "in the SIH finale system) and report scores on Indian test areas.",
+         "Instance-level metrics (houses found, touching houses merged) alongside pixel IoU.",
+         "Larger encoders and longer training once more GPU time is available; repeat runs with several seeds to "
+         "report the spread of each score.",
+         "Feed the retrained building model into the SIH web-GIS application's model registry."])
+
+# ================================================================== 5 REFERENCES
+h1("References")
+REFS = [
+    "O. Ronneberger, P. Fischer and T. Brox, \"U-Net: Convolutional Networks for Biomedical Image Segmentation,\" in Proc. MICCAI, LNCS vol. 9351, pp. 234-241, 2015.",
+    "K. He, X. Zhang, S. Ren and J. Sun, \"Deep Residual Learning for Image Recognition,\" in Proc. IEEE CVPR, pp. 770-778, 2016.",
+    "E. Xie, W. Wang, Z. Yu, A. Anandkumar, J. M. Alvarez and P. Luo, \"SegFormer: Simple and Efficient Design for Semantic Segmentation with Transformers,\" in Proc. NeurIPS, 2021.",
+    "E. Maggiori, Y. Tarabalka, G. Charpiat and P. Alliez, \"Can Semantic Labeling Methods Generalize to Any City? The Inria Aerial Image Labeling Benchmark,\" in Proc. IEEE IGARSS, pp. 3226-3229, 2017.",
+    "Y. Lyu, G. Vosselman, G.-S. Xia, A. Yilmaz and M. Y. Yang, \"UAVid: A Semantic Segmentation Dataset for UAV Imagery,\" ISPRS Journal of Photogrammetry and Remote Sensing, vol. 165, pp. 108-119, 2020.",
+    "L. Breiman, \"Random Forests,\" Machine Learning, vol. 45, no. 1, pp. 5-32, 2001.",
+    "J. Long, E. Shelhamer and T. Darrell, \"Fully Convolutional Networks for Semantic Segmentation,\" in Proc. IEEE CVPR, pp. 3431-3440, 2015.",
+    "F. Milletari, N. Navab and S.-A. Ahmadi, \"V-Net: Fully Convolutional Neural Networks for Volumetric Medical Image Segmentation,\" in Proc. 3DV, pp. 565-571, 2016.",
+    "I. Loshchilov and F. Hutter, \"Decoupled Weight Decay Regularization,\" in Proc. ICLR, 2019.",
+    "I. Loshchilov and F. Hutter, \"SGDR: Stochastic Gradient Descent with Warm Restarts,\" in Proc. ICLR, 2017.",
+    "A. Tarvainen and H. Valpola, \"Mean Teachers Are Better Role Models: Weight-Averaged Consistency Targets Improve Semi-Supervised Deep Learning Results,\" in Proc. NeurIPS, 2017.",
+    "S. Crommelinck, R. Bennett, M. Gerke, F. Nex, M. Y. Yang and G. Vosselman, \"Review of Automatic Feature Extraction from High-Resolution Optical Sensor Data for UAV-Based Cadastral Mapping,\" Remote Sensing, vol. 8, no. 8, art. 689, 2016.",
+    "Ministry of Panchayati Raj, Government of India, \"SVAMITVA (Survey of Villages and Mapping with Improvised Technology in Village Areas) Scheme,\" 2020.",
+    "P. Iakubovskii, \"Segmentation Models Pytorch,\" GitHub repository, https://github.com/qubvel-org/segmentation_models.pytorch, 2019.",
+    "A. Paszke et al., \"PyTorch: An Imperative Style, High-Performance Deep Learning Library,\" in Proc. NeurIPS, 2019.",
+    "L.-C. Chen, Y. Zhu, G. Papandreou, F. Schroff and H. Adam, \"Encoder-Decoder with Atrous Separable Convolution for Semantic Image Segmentation,\" in Proc. ECCV, 2018.",
+]
+for i, r in enumerate(REFS, 1):
+    para(f"{i}. {r}", "Normal")
+
+# ask Word to refresh the contents / lists when the file is opened
+settings = doc.settings.element
+uf = OxmlElement("w:updateFields")
+uf.set(qn("w:val"), "true")
+settings.append(uf)
+doc.save(OUT)
+print("wrote", OUT, "| figures:", fig_n[0], "tables:", tab_n[0], "| results found:", sorted(RS))

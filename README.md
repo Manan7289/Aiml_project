@@ -10,6 +10,32 @@ road or a recorded boundary, validates topology, and opens the result in a
 Web-GIS workbench for review, editing, comparison with existing records, field
 verification and GIS export.
 
+## AI & ML course study (`ml/`, branch `ml-course`)
+
+A controlled study of the two segmentation models: buildings (Inria) and drone scenes (UAVid),
+scored on held-out test sets (Inria tiles 9-13 of each city; UAVid's official 150-frame test split).
+
+| Exp | What |
+|---|---|
+| E0 | Random Forest on hand-made pixel features (`ml/classical.py`) |
+| E1 | The hackathon U-Nets (`models/baseline/`), re-scored |
+| E2 | U-Net ResNet-34, new pipeline: random zoom/rotate crops, colour/blur, rare-class sampling, warm-up + cosine, EMA |
+| E3 | SegFormer MiT-B2, same pipeline |
+| E4 | Best of E2/E3 + test-time augmentation + threshold tuned on val |
+
+```powershell
+python -m venv --system-site-packages .venv; .venv\Scripts\pip install segmentation-models-pytorch==0.5.0 gradio
+.venv\Scripts\python -m pytest tests/test_ml.py -q -p no:asyncio      # 17 unit tests
+.venv\Scripts\python kaggle/push.py push inria_e2_unet_r34            # train + evaluate on a Kaggle T4
+.venv\Scripts\python kaggle/push.py status; .venv\Scripts\python kaggle/push.py fetch
+.venv\Scripts\python -m ml.report                                      # results/summary.md + results/figures
+.venv\Scripts\python report/build_report.py                            # fills the CSET312 report template
+.venv\Scripts\python demo/app.py                                       # live demo on http://127.0.0.1:7860
+```
+
+The pre-finale demo (OSM + RandomForest pipeline, static pages, old `backend/ml/`) now lives in `legacy/`;
+the finale web-GIS app below is unchanged.
+
 ## Run
 
 ```bash
@@ -89,13 +115,13 @@ pixel metrics alone have hidden a degenerate fine-tune before.
 
 ## The earlier demo (kept from `main`)
 
-The pre-finale build is still here: the static pages `frontend/index.html`,
+The pre-finale build is still here, moved to `legacy/`: the static pages `legacy/frontend/index.html`,
 `detection.html`, `model.html`, `cadastraai-demo.html` (what Vercel serves),
 the OSM + RandomForest pipeline in `backend/fetch_data.py`, `model.py`,
 `parcels.py`, `rules.py`, the teammate's Inria / UAVid training scripts in
-`backend/ml/`, and its own dev server `backend/legacy_demo_app.py` with
-`frontend/upload-legacy.html`. Run that one with
-`.venv/bin/python backend/legacy_demo_app.py`; the finale app above is
+`legacy/backend/ml/`, and its own dev server `legacy/backend/legacy_demo_app.py` with
+`legacy/frontend/upload-legacy.html`. Run that one with
+`.venv/bin/python legacy/backend/legacy_demo_app.py`; the finale app above is
 `backend/app.py`.
 
 ## Tests

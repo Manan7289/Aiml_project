@@ -1,0 +1,52 @@
+{
+  "task": "inria",
+  "num_classes": 1,
+  "classes": [
+    "background",
+    "building"
+  ],
+  "window": 512,
+  "batch": 8,
+  "iters": 10000,
+  "eval_every": 1000,
+  "lr": 0.0002,
+  "enc_lr_mult": 0.3,
+  "weight_decay": 0.01,
+  "warmup": 400,
+  "min_lr_ratio": 0.01,
+  "ema": 0.998,
+  "amp": true,
+  "clip": 1.0,
+  "workers": 4,
+  "seed": 42,
+  "loss": "bce_dice",
+  "class_weights": null,
+  "train_split": "train_extended",
+  "aug": {
+    "scale": [
+      0.7,
+      1.4
+    ],
+    "rot": 180,
+    "hflip": true,
+    "vflip": true,
+    "color": 0.3,
+    "gray": 0.1,
+    "degrade": 0.3,
+    "noise": 0.1
+  },
+  "center_p": 0.5,
+  "center_weights": [
+    0.0,
+    1.0
+  ],
+  "tta": [
+    "h",
+    "v",
+    "hv"
+  ],
+  "max_minutes": 600,
+  "arch": "segformer",
+  "encoder": "mit_b2",
+  "name": "inria_e3_segformer_b2"
+}

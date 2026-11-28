@@ -1,0 +1,77 @@
+{
+  "experiment": "uavid_e3_segformer_b2",
+  "best_val": 0.7345349513168338,
+  "done": true,
+  "history": [
+    {
+      "iter": 1000,
+      "train_loss": 1.11598,
+      "val_metric": 0.6464,
+      "lr": 0.0001980977427599198,
+      "minutes": 8.7
+    },
+    {
+      "iter": 2000,
+      "train_loss": 0.63758,
+      "val_metric": 0.69254,
+      "lr": 0.00018673651497465944,
+      "minutes": 15.0
+    },
+    {
+      "iter": 3000,
+      "train_loss": 0.53342,
+      "val_metric": 0.71264,
+      "lr": 0.0001662752356949068,
+      "minutes": 21.4
+    },
+    {
+      "iter": 4000,
+      "train_loss": 0.48131,
+      "val_metric": 0.72168,
+      "lr": 0.0001388856598041439,
+      "minutes": 27.7
+    },
+    {
+      "iter": 5000,
+      "train_loss": 0.44471,
+      "val_metric": 0.72673,
+      "lr": 0.00010747490979378418,
+      "minutes": 34.1
+    },
+    {
+      "iter": 6000,
+      "train_loss": 0.4253,
+      "val_metric": 0.72919,
+      "lr": 7.537691453485044e-05,
+      "minutes": 40.4
+    },
+    {
+      "iter": 7000,
+      "train_loss": 0.40332,
+      "val_metric": 0.73266,
+      "lr": 4.599854693105941e-05,
+      "minutes": 46.8
+    },
+    {
+      "iter": 8000,
+      "train_loss": 0.38899,
+      "val_metric": 0.73294,
+      "lr": 2.245801931116773e-05,
+      "minutes": 53.2
+    },
+    {
+      "iter": 9000,
+      "train_loss": 0.38164,
+      "val_metric": 0.73337,
+      "lr": 7.253917179984549e-06,
+      "minutes": 59.5
+    },
+    {
+      "iter": 10000,
+      "train_loss": 0.37831,
+      "val_metric": 0.73453,
+      "lr": 2.0000000000000003e-06,
+      "minutes": 65.9
+    }
+  ]
+}

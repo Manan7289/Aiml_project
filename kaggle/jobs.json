@@ -1,0 +1,26 @@
+{
+  "inria_e2_unet_r34": {
+    "account": "me",
+    "kernel": "manan69notknown/cadastrai-inria-e2-unet-r34"
+  },
+  "uavid_e2_unet_r34": {
+    "account": "me",
+    "kernel": "manan69notknown/cadastrai-uavid-e2-unet-r34"
+  },
+  "classical": {
+    "account": "me",
+    "kernel": "manan69notknown/cadastrai-classical"
+  },
+  "baselines": {
+    "account": "me",
+    "kernel": "manan69notknown/cadastrai-baselines"
+  },
+  "uavid_e3_segformer_b2": {
+    "account": "me",
+    "kernel": "manan69notknown/cadastrai-uavid-e3-segformer-b2"
+  },
+  "inria_e3_segformer_b2": {
+    "account": "me",
+    "kernel": "manan69notknown/cadastrai-inria-e3-segformer-b2"
+  }
+}

@@ -1,0 +1,4 @@
+{
+  "kind": "train_eval",
+  "exp": "uavid_e3_segformer_b2"
+}

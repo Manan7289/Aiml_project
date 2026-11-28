@@ -1,0 +1,49 @@
+{
+  "experiment": "uavid_e2_unet_r34",
+  "best_val": 0.722042674494456,
+  "done": true,
+  "history": [
+    {
+      "iter": 1000,
+      "train_loss": 1.24312,
+      "val_metric": 0.65868,
+      "lr": 0.00029166667455079255,
+      "minutes": 11.5
+    },
+    {
+      "iter": 2000,
+      "train_loss": 0.63578,
+      "val_metric": 0.69819,
+      "lr": 0.00024408823557602193,
+      "minutes": 20.6
+    },
+    {
+      "iter": 3000,
+      "train_loss": 0.50637,
+      "val_metric": 0.71272,
+      "lr": 0.0001681267247013412,
+      "minutes": 29.8
+    },
+    {
+      "iter": 4000,
+      "train_loss": 0.43404,
+      "val_metric": 0.71868,
+      "lr": 8.706826474104262e-05,
+      "minutes": 39.0
+    },
+    {
+      "iter": 5000,
+      "train_loss": 0.38947,
+      "val_metric": 0.72134,
+      "lr": 2.5761456414599805e-05,
+      "minutes": 48.2
+    },
+    {
+      "iter": 6000,
+      "train_loss": 0.37588,
+      "val_metric": 0.72204,
+      "lr": 2.9999999999999997e-06,
+      "minutes": 57.3
+    }
+  ]
+}
