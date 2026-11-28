@@ -27,19 +27,20 @@ def strip_md(t):
 
 def main():
     img = np.array(Image.open(SAMPLE).convert("RGB"))
-    old = next(n for n in app.MODELS if n.startswith("Buildings") and "(old)" in n)
-    new = next(n for n in app.new if n.startswith("Buildings"))  # best new model first
-    o_img, o_txt, _ = app.run_one(old, img, 0.3, False)
-    n_img, n_txt, _ = app.run_one(new, img, 0.3, False)
+    names = app.names_for("inria")  # old model first, then the best new model (chosen on validation)
+    old, new = names[0], names[1]
+    o_img, o_txt, _ = app.run_one("inria", old, img, 0.3, False)
+    n_img, n_txt, _ = app.run_one("inria", new, img, 0.3, False)
     fig, ax = plt.subplots(1, 3, figsize=(13, 5.2))
     for a, im, title, txt in ((ax[0], img, "Uploaded image (Austin, not used for training)", ""),
                               (ax[1], o_img, "Hackathon model (E1)", strip_md(o_txt)),
-                              (ax[2], n_img, "Retrained model (E3, SegFormer)" if "segformer" in new else "Retrained model (E2)", strip_md(n_txt))):
+                              (ax[2], n_img, f"Retrained model ({new.replace(' (new)', '')})", strip_md(n_txt))):
         a.imshow(im)
         a.set_axis_off()
         a.set_title(title, fontsize=11)
         if txt:
-            a.text(0.5, -0.04, txt.split(" · threshold")[0].replace(" · ", "\n", 1), transform=a.transAxes,
+            head, rest = txt.replace("### ", "").split("\n", 1)
+            a.text(0.5, -0.04, head + "\n" + rest.split(" · split")[0], transform=a.transAxes,
                    ha="center", va="top", fontsize=9)
     fig.tight_layout()
     out = ROOT / "report" / "figures" / "demo_screenshot.png"

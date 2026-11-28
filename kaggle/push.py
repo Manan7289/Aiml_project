@@ -83,7 +83,7 @@ def kernel_sources(job, resume_from_kernel):
     return [resume_from_kernel] if resume_from_kernel else []
 
 
-def push(name, account, resume_from_kernel=None):
+def push(name, account, resume_from_kernel=None, accelerator="NvidiaTeslaT4"):
     user = username(account)
     job, gpu = job_spec(name)
     if resume_from_kernel:
@@ -100,7 +100,7 @@ def push(name, account, resume_from_kernel=None):
             "dataset_sources": [f"{user}/{WEIGHTS_DATASET}"] if job["kind"] in ("baselines", "study") else [],
             "competition_sources": [], "kernel_sources": kernel_sources(job, resume_from_kernel)}
     (d / "kernel-metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
-    args = ["kernels", "push", "-p", str(d)] + (["--accelerator", "NvidiaTeslaT4"] if gpu else [])
+    args = ["kernels", "push", "-p", str(d)] + (["--accelerator", accelerator] if gpu else [])
     out = kaggle(args, account)
     print(out)
     if "successfully pushed" not in out:
@@ -142,9 +142,10 @@ if __name__ == "__main__":
     ap.add_argument("name", nargs="?")
     ap.add_argument("--account", default="me", choices=["me", "teammate"])
     ap.add_argument("--resume-from", default=None, help="kernel id whose output holds last.pt")
+    ap.add_argument("--accelerator", default="NvidiaTeslaT4", help="e.g. NvidiaTeslaP100 when the T4 queue is long")
     a = ap.parse_args()
     if a.cmd == "push":
-        push(a.name, a.account, a.resume_from)
+        push(a.name, a.account, a.resume_from, a.accelerator)
     elif a.cmd == "upload-weights":
         upload_weights(a.account)
     elif a.cmd == "status":
