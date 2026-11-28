@@ -85,7 +85,9 @@ BEST = json.loads(_best_file.read_text()) if _best_file.exists() else {}
 def names_for(task):
     """Old model first, then new ones with the best (chosen on validation) first."""
     best = pretty(BEST[task]) if task in BEST else "-"
-    return sorted(MODELS[task], key=lambda n: ("(old)" not in n, not n.startswith(best), n))
+    # buildings: the demo counts buildings, so a model with an edge head (E5: count within 1% on test,
+    # against -16% without) is the default; its pixel score ties the val-chosen best model
+    return sorted(MODELS[task], key=lambda n: ("(old)" not in n, "edge head" not in n, not n.startswith(best), n))
 
 
 def model_card(task, name):

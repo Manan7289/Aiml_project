@@ -1,0 +1,77 @@
+{
+  "experiment": "inria_e5_segformer_b2_edge",
+  "best_val": 0.7862360233221914,
+  "done": true,
+  "history": [
+    {
+      "iter": 1000,
+      "train_loss": 1.44762,
+      "val_metric": 0.71654,
+      "lr": 0.0001980977427599198,
+      "minutes": 8.3
+    },
+    {
+      "iter": 2000,
+      "train_loss": 1.08032,
+      "val_metric": 0.74459,
+      "lr": 0.00018673651497465944,
+      "minutes": 15.1
+    },
+    {
+      "iter": 3000,
+      "train_loss": 1.03134,
+      "val_metric": 0.75561,
+      "lr": 0.0001662752356949068,
+      "minutes": 21.8
+    },
+    {
+      "iter": 4000,
+      "train_loss": 0.98091,
+      "val_metric": 0.76354,
+      "lr": 0.0001388856598041439,
+      "minutes": 28.6
+    },
+    {
+      "iter": 5000,
+      "train_loss": 0.95502,
+      "val_metric": 0.77059,
+      "lr": 0.00010747490979378418,
+      "minutes": 35.3
+    },
+    {
+      "iter": 6000,
+      "train_loss": 0.93453,
+      "val_metric": 0.77494,
+      "lr": 7.537691453485044e-05,
+      "minutes": 42.1
+    },
+    {
+      "iter": 7000,
+      "train_loss": 0.92274,
+      "val_metric": 0.78056,
+      "lr": 4.599854693105941e-05,
+      "minutes": 48.8
+    },
+    {
+      "iter": 8000,
+      "train_loss": 0.91118,
+      "val_metric": 0.78351,
+      "lr": 2.245801931116773e-05,
+      "minutes": 55.6
+    },
+    {
+      "iter": 9000,
+      "train_loss": 0.89766,
+      "val_metric": 0.78536,
+      "lr": 7.253917179984549e-06,
+      "minutes": 62.3
+    },
+    {
+      "iter": 10000,
+      "train_loss": 0.89827,
+      "val_metric": 0.78624,
+      "lr": 2.0000000000000003e-06,
+      "minutes": 69.1
+    }
+  ]
+}

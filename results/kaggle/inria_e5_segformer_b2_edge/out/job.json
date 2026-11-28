@@ -1,0 +1,4 @@
+{
+  "kind": "train_eval",
+  "exp": "inria_e5_segformer_b2_edge"
+}

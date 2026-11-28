@@ -14,8 +14,9 @@ Thresholds are tuned on validation only. TTA = test-time augmentation (flipped c
 | E1b | Hackathon U-Net, colour-biased | 24.44 | 0.7344 | 0.8287 | 0.8659 | 0.8469 | 0.7454 |
 | E2 | U-Net R34, new pipeline | 24.44 | 0.7689 | 0.8603 | 0.8786 | 0.8694 | 0.7758 |
 | E3 | SegFormer-B2, new pipeline | 24.72 | 0.7853 | 0.8681 | 0.8918 | 0.8798 | 0.7890 |
+| E5 | SegFormer-B2 + edge head | 24.72 | 0.7892 | 0.8859 | 0.8785 | 0.8822 | 0.7952 |
 
-**E4 = E3 + TTA + tuned threshold: IoU 0.7890.**
+**E4 = E3 (best validation score) + TTA + tuned threshold: IoU 0.7890.**
  Hackathon model (E1) on the same test set: 0.7395 without TTA (new 0.7853, change +0.0458); 0.7477 with the same TTA + tuned threshold (change +0.0413).
 
 
@@ -28,6 +29,6 @@ Thresholds are tuned on validation only. TTA = test-time augmentation (flipped c
 | E2 | U-Net R34, new pipeline | 24.44 | 0.6670 | 0.8627 | 0.6735 |
 | E3 | SegFormer-B2, new pipeline | 24.72 | 0.7004 | 0.8769 | 0.7022 |
 
-**E4 = E3 + TTA: mIoU 0.7022.**
+**E4 = E3 (best validation score) + TTA: mIoU 0.7022.**
  Hackathon model (E1) on the same test set: 0.6344 without TTA (new 0.7004, change +0.0660); 0.6425 with the same TTA (change +0.0597).
 
