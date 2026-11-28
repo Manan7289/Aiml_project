@@ -7,7 +7,8 @@
     python kaggle/push.py status
     python kaggle/push.py fetch                                  # download finished outputs to results/kaggle/
 
---account teammate uses the token in ~/.kaggle/teammate (KAGGLE_CONFIG_DIR); the default is yours.
+Uses the one working Kaggle token on this machine (~/.kaggle/access_token). A second account was
+planned but its token was never installed, so that option was removed.
 Kernels are private. Nothing secret is written into the kernel.
 """
 import argparse
@@ -30,10 +31,7 @@ from ml import configs  # noqa: E402
 
 
 def env_for(account):
-    env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")  # Kaggle logs contain non-ASCII
-    if account == "teammate":
-        env["KAGGLE_CONFIG_DIR"] = str(Path.home() / ".kaggle" / "teammate")
-    return env
+    return dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")  # Kaggle logs contain non-ASCII
 
 
 def kaggle(args, account="me", check=True):
@@ -140,7 +138,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["push", "status", "fetch", "upload-weights"])
     ap.add_argument("name", nargs="?")
-    ap.add_argument("--account", default="me", choices=["me", "teammate"])
+    ap.add_argument("--account", default="me", choices=["me"])
     ap.add_argument("--resume-from", default=None, help="kernel id whose output holds last.pt")
     ap.add_argument("--accelerator", default="NvidiaTeslaT4", help="e.g. NvidiaTeslaP100 when the T4 queue is long")
     a = ap.parse_args()
